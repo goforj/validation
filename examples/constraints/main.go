@@ -7,12 +7,15 @@ import (
 	"github.com/goforj/validation"
 )
 
-// main demonstrates explicit value constraints without automatic coercion or empty-value skipping.
-func main() {
-	// snippet:constraints
-	skuPattern := regexp.MustCompile(`^[A-Z]+-\d+$`)
+// snippet:constraints
+// validateConstraints reports an invalid pattern before applying the field rules.
+func validateConstraints(pattern string) error {
+	skuPattern, err := regexp.Compile(pattern)
+	if err != nil {
+		return err
+	}
 
-	err := validation.Validate(
+	return validation.Validate(
 		validation.String("name", "Ada").Required().NotBlank().Min(2).Max(100),
 
 		validation.String("company", "").RequiredIf(false).Max(200),
@@ -24,11 +27,15 @@ func main() {
 		validation.Number("age", 36).Min(18).Max(120),
 		validation.Bool("terms", true).Accepted(),
 	)
+}
 
-	fmt.Println(err)
-	// <nil>
-	// endsnippet:constraints
-
-	// Output:
+// main demonstrates explicit value constraints without coercion or empty-value skipping.
+func main() {
+	fmt.Println(validateConstraints(`^[A-Z]+-\d+$`))
 	// <nil>
 }
+
+// endsnippet:constraints
+
+// Output:
+// <nil>
