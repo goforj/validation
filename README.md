@@ -30,14 +30,6 @@
 
 Keep field names, values, and constraints together. Validate decoded requests, configuration, and domain values using ordinary Go code, with no runtime dependencies.
 
-| Feature | What it provides |
-| :--- | :--- |
-| <img src="https://img.shields.io/badge/%E2%9C%93-Typed%20chains-blue.svg" alt="Typed chains" align="absmiddle"> | Typed builders for text, numbers, exact decimals, time, and collections. |
-| <img src="https://img.shields.io/badge/%E2%9C%93-Reusable%20rules-blue.svg" alt="Reusable rules" align="absmiddle"> | Compose rules and plug in custom validators without global registration. |
-| <img src="https://img.shields.io/badge/%E2%9C%93-Format%20checks-blue.svg" alt="Format checks" align="absmiddle"> | Common formats and character checks directly in the fluent chain. |
-| <img src="https://img.shields.io/badge/%E2%9C%93-Field%20errors-blue.svg" alt="Field errors" align="absmiddle"> | Ordered paths, stable codes, custom messages, and localization hooks. |
-| <img src="https://img.shields.io/badge/%E2%9C%93-Optional%20inputs-blue.svg" alt="Optional inputs" align="absmiddle"> | Distinguish omitted fields, explicit null, and supplied zero values. |
-
 ## Quick start
 
 Requires Go 1.24 or newer.
