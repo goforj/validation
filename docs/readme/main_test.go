@@ -70,7 +70,11 @@ func TestGenerate(t *testing.T) {
 	if string(first) != string(second) {
 		t.Fatal("generation drifted")
 	}
-	output := string(first)
+	ref, err := os.ReadFile(filepath.Join(root, "docs", "api.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	output := string(ref)
 	for _, match := range regexp.MustCompile(`\]\(#([^)]*)\)`).FindAllStringSubmatch(output, -1) {
 		if !strings.Contains(output, `id="`+match[1]+`"`) {
 			t.Fatalf("unresolved anchor: %s", match[1])
@@ -91,7 +95,7 @@ func TestGenerate(t *testing.T) {
 
 // TestSourceErrors protects generation from missing and malformed authoritative inputs.
 func TestSourceErrors(t *testing.T) {
-	for _, name := range []string{"root", "source", "template", "program", "post_program", "post_snippet", "snippet", "syntax", "symbol", "currency_list", "description", "demonstration", "duplicate", "marker", "write"} {
+	for _, name := range []string{"root", "source", "template", "program", "post_program", "post_snippet", "snippet", "syntax", "symbol", "currency_list", "description", "demonstration", "duplicate", "marker", "write", "reference_write"} {
 		t.Run(name, func(t *testing.T) {
 			root := fixture(t)
 			entries := sections
@@ -129,12 +133,16 @@ func TestSourceErrors(t *testing.T) {
 				entries = append(append([]section(nil), sections...), sections[0])
 			case "marker":
 				write(t, filepath.Join(root, "docs", "README.tmpl"), "missing markers")
+			case "reference_write":
+				if err := os.Mkdir(filepath.Join(root, "docs", "api.md"), 0755); err != nil {
+					t.Fatal(err)
+				}
 			case "write":
 				if err := os.Mkdir(filepath.Join(root, "README.md"), 0755); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if name == "write" {
+			if name == "write" || name == "reference_write" {
 				if err := generate(root); err == nil {
 					t.Fatal("write error ignored")
 				}
@@ -202,9 +210,9 @@ func TestReceiverDocumentation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, after, _ := strings.Cut(output, "### Required · RequiredIf")
+	_, after, _ := strings.Cut(output.reference, "### Match · Min")
 	description, _, _ := strings.Cut(after, "```go")
-	if !strings.Contains(description, symbols["StringField.Required"]) || strings.Contains(description, "zero time") {
+	if !strings.Contains(description, symbols["StringField.Match"]) || strings.Contains(description, "zero time") {
 		t.Fatal(description)
 	}
 }

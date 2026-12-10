@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 	"reflect"
+	"time"
 
 	"goforj.dev/validation"
 )
@@ -51,15 +52,15 @@ func (v *Validator[T]) validate(ctx context.Context, values []reflect.Value) err
 	var checks []validation.Field
 	for _, field := range v.fields {
 		value := values[field.index]
-		requireKey, requireText := !field.optional, field.presence != nil
+		requireKey, requireValue := !field.optional, field.presence != nil
 		if rule := field.presence; rule != nil && rule.when != nil {
 			requireKey = rule.when(values)
-			requireText = requireKey
+			requireValue = requireKey
 		}
 		if !value.IsValid() && !requireKey {
 			continue
 		}
-		if !value.IsValid() || (requireText && value.String() == "") {
+		if !value.IsValid() || (requireValue && emptyRequiredValue(value)) {
 			check := validation.String(field.name, "").Required()
 			if rule := field.presence; rule != nil && rule.message != "" {
 				check = check.Message(rule.message)
@@ -72,4 +73,12 @@ func (v *Validator[T]) validate(ctx context.Context, values []reflect.Value) err
 		}
 	}
 	return validation.ValidateContext(ctx, checks...)
+}
+
+// emptyRequiredValue uses instant semantics for times and preserves whitespace in strings.
+func emptyRequiredValue(value reflect.Value) bool {
+	if value.Kind() == reflect.String {
+		return value.String() == ""
+	}
+	return value.Interface().(time.Time).IsZero()
 }

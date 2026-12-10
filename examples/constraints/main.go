@@ -1,41 +1,36 @@
+// Package main validates the fields on a catalog item.
 package main
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 
-	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
+// Item identifies a product and its reorder threshold.
+type Item struct {
+	SKU       string `json:"sku"`
+	ReorderAt int    `json:"reorder_at"`
+}
+
+var skuPattern = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
+
 // snippet:constraints
-// validateConstraints reports an invalid pattern before applying the field rules.
-func validateConstraints(pattern string) error {
-	skuPattern, err := regexp.Compile(pattern)
-	if err != nil {
-		return err
-	}
-
-	return validation.Validate(
-		validation.String("name", "Ada").Required().NotBlank().Min(2).Max(100),
-
-		validation.String("company", "").RequiredIf(false).Max(200),
-		validation.String("role", "member").In("member", "admin"),
-
-		validation.String("confirmation", "correct horse").Equal("correct horse"),
-		validation.String("sku", "BOOK-42").Match(skuPattern),
-
-		validation.Number("age", 36).Min(18).Max(120),
-		validation.Bool("terms", true).Accepted(),
-	)
-}
-
-// main demonstrates explicit value constraints without coercion or empty-value skipping.
-func main() {
-	fmt.Println(validateConstraints(`^[A-Z]+-\d+$`))
-	// <nil>
-}
+var catalogItem = input.Define(func(i *Item, r *input.Rules) {
+	r.Field(&i.SKU).Match(skuPattern)
+	r.Field(&i.ReorderAt).Min(1)
+})
 
 // endsnippet:constraints
 
+// main checks an item already loaded by the application.
+func main() {
+	item := Item{SKU: "BOOK-42", ReorderAt: 0}
+	fmt.Println(catalogItem.Validate(context.Background(), &item))
+	// The reorder_at field must be at least 1.
+}
+
 // Output:
-// <nil>
+// The reorder_at field must be at least 1.

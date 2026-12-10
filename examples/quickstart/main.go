@@ -41,12 +41,7 @@ var registration = input.Define(func(u *Registration, r *input.Rules) {
 // main demonstrates grouped registration rules and useful errors for invalid input.
 func main() {
 	// snippet:quickstart
-	err := validation.Validate(
-		validation.String("name", "Ada").Required().Min(2),
-		validation.String("email", "ada@example.com").Required().IsEmail(),
-		validation.Number("age", 36).Min(18),
-		validation.Bool("terms", true).Accepted(),
-	)
+	err := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
 
 	fmt.Println(err)
 	// <nil>

@@ -24,7 +24,7 @@
   <a href="#quick-start">Quick Start</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#runnable-examples">Examples</a> ·
-  <a href="#api-index">API</a>
+  <a href="docs/api.md">API</a>
 </p>
 <!-- goforj:navigation:end -->
 
@@ -70,40 +70,44 @@ Pass the existing registration to `Validate`. The method reads its fields withou
 
 A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](examples/quickstart/main.go).
 
-## Validate individual values
+## Enroll a device
 
-For values that do not belong to one struct, pass named values to `validation.Validate`.
+Select the three fields on `Device` that a client supplies. The format methods use the same rules for a decoded struct and for JSON.
 
 ```go
-{{QUICKSTART}}```
+{{MOREFORMATS}}```
 
-For partial updates, the [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
+The enrollment returns a field error if the ID, hostname, or MAC address is invalid. [Runnable device enrollment](examples/moreformats/main.go) · [All field rules](https://pkg.go.dev/goforj.dev/validation/input#Field).
+
+## Check a booking window
+
+For a booking with two `time.Time` fields, compare the end with the start on the current booking.
+
+```go
+{{TIME}}```
+
+An end equal to or earlier than the start fails with the code `after`. Use `booking.Validate(ctx, &req)` for an existing booking or `booking.Decode(ctx, body)` for an RFC 3339 JSON request. [Runnable booking example](examples/time/main.go).
 
 ## How it works
 
-- **Values are explicit.** Zero and false are ordinary values. Rules evaluate empty strings unless you use a lazy condition to omit a field. Required checks run before content checks.
-- **Errors stay useful.** Validation collects the first violation per field by default. Use `New().CollectAll()` for all content failures or `StopOnFirstError()` to stop globally. Custom messages retain their machine code. Unexpected rule errors abort evaluation and remain operational errors.
-- **Custom rules fit the same chain.** Implement Rule[T] with Validate(T) error, or use a function adapter. Return validation.Invalid for an input failure. Add RuleWithContext[T] for dependencies that need cancellation.
-- **Evaluation is local.** Builders can be branched and reused. Input slices and application dependencies are borrowed. Coordinate concurrent mutation in your application.
-
-See [validation contracts](docs/contracts.md) for presence, formats, paths, configuration errors, ownership, and cancellation.
+A definition reads only the fields you select. JSON keys are required by default. On an existing struct, zero and false are present values. Rules return a `*validation.Errors` with field names, messages, and stable codes. [Validation contracts](docs/contracts.md).
 
 ## Runnable examples
 
-Run from the repository root with `go run ./examples/<name>`. Tests verify every program's output.
+Run `go run ./examples/time` from the repository root to try the booking example. Each program below has a test for its displayed output.
 
-{{SOURCES}}
+| Task | Example |
+| --- | --- |
+| Bind a post or validate a registration | [Post](examples/createpost/main.go) · [Registration](examples/quickstart/main.go) |
+| Validate a webhook or enroll a device | [Webhook](examples/formats/main.go) · [Device](examples/moreformats/main.go) |
+| Validate optional PATCH fields | [HTTP handler](examples/httppatch/main.go) |
+| Check an order's line items or a payment amount | [Order](examples/nested/main.go) · [Payment](examples/decimal/main.go) |
+| Apply a custom rule or check with a service | [Custom rule](examples/custom/main.go) · [Request context](examples/context/main.go) |
+
 ## API index
 
-{{INDEX}}
-{{EXAMPLES}}
-<a id="currency-selectors"></a>
+Browse the [field methods](https://pkg.go.dev/goforj.dev/validation/input#Field) or look up [value rules and runnable examples by category](docs/api.md).
 
-## Currency selectors
-
-Each method adds an accepted currency to the same allowlist.
-
-{{CURRENCIES}}
 ## Development
 
 ```sh
