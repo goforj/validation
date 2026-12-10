@@ -32,11 +32,11 @@ Keep field names, values, and constraints together. Validate decoded requests, c
 
 | Feature | What it provides |
 | :--- | :--- |
-| <img src="https://img.shields.io/badge/%E2%9C%93%20Typed%20chains-38566b?style=flat" alt="Typed chains" align="absmiddle"> | Typed builders for text, numbers, exact decimals, time, and collections. |
-| <img src="https://img.shields.io/badge/%E2%9C%93%20Reusable%20rules-38566b?style=flat" alt="Reusable rules" align="absmiddle"> | Compose rules and plug in custom validators without global registration. |
-| <img src="https://img.shields.io/badge/%E2%9C%93%20Format%20checks-38566b?style=flat" alt="Format checks" align="absmiddle"> | Common formats and character checks directly in the fluent chain. |
-| <img src="https://img.shields.io/badge/%E2%9C%93%20Field%20errors-38566b?style=flat" alt="Field errors" align="absmiddle"> | Ordered paths, stable codes, custom messages, and localization hooks. |
-| <img src="https://img.shields.io/badge/%E2%9C%93%20Optional%20inputs-38566b?style=flat" alt="Optional inputs" align="absmiddle"> | Distinguish omitted fields, explicit null, and supplied zero values. |
+| <img src="https://img.shields.io/badge/%E2%9C%93-Typed%20chains-blue.svg" alt="Typed chains" align="absmiddle"> | Typed builders for text, numbers, exact decimals, time, and collections. |
+| <img src="https://img.shields.io/badge/%E2%9C%93-Reusable%20rules-blue.svg" alt="Reusable rules" align="absmiddle"> | Compose rules and plug in custom validators without global registration. |
+| <img src="https://img.shields.io/badge/%E2%9C%93-Format%20checks-blue.svg" alt="Format checks" align="absmiddle"> | Common formats and character checks directly in the fluent chain. |
+| <img src="https://img.shields.io/badge/%E2%9C%93-Field%20errors-blue.svg" alt="Field errors" align="absmiddle"> | Ordered paths, stable codes, custom messages, and localization hooks. |
+| <img src="https://img.shields.io/badge/%E2%9C%93-Optional%20inputs-blue.svg" alt="Optional inputs" align="absmiddle"> | Distinguish omitted fields, explicit null, and supplied zero values. |
 
 ## Quick start
 
