@@ -23,7 +23,7 @@ type section struct {
 
 // sections curates consumer operations rather than enumerating implementation plumbing.
 var sections = []section{
-	{"Values", []string{"String", "Number", "Bool", "Validate"}, "quickstart", []string{"quickstart", "registration", "quickstart_errors"}, ""},
+	{"Values", []string{"String", "Number", "Bool", "Validate"}, "quickstart", []string{"quickstart", "quickstart_errors"}, ""},
 	{"Formats", []string{"IsEmail", "IsURL", "IsUUID", "IsUUIDv4", "IsUUIDv7", "IsIP", "IsIPv4", "IsIPv6", "IsJSON", "IsBase64"}, "formats", []string{"formats"}, ""},
 	{"Conditions", []string{"When"}, "patch", []string{"patch"}, ""},
 	{"Collections", []string{"Group", "Slice", "Each"}, "nested", []string{"nested"}, ""},
@@ -73,7 +73,7 @@ func render(root string, entries []section) (string, error) {
 	var index, examples strings.Builder
 	sources := []string{"[createpost](examples/createpost/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
-	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) |\n")
+	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |\n")
 	lastGroup := ""
 	seen := make(map[string]bool)
 	programs := make(map[string]bool)
@@ -147,22 +147,25 @@ func render(root string, entries []section) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	postSource, err := os.ReadFile(filepath.Join(root, "examples", "createpost", "main.go"))
-	if err != nil {
-		return "", err
-	}
 	replacements := []struct{ key, value string }{
 		{"{{QUICKSTART}}", quickstart},
 		{"{{INDEX}}", index.String()},
 		{"{{EXAMPLES}}", examples.String()}, {"{{SOURCES}}", strings.Join(sources, " · ") + "\n"},
 		{"{{CURRENCIES}}", currencies},
 	}
-	for _, id := range []string{"post_fields", "post_decode"} {
-		block, err := extract(string(postSource), id)
+	for _, snippet := range []struct{ program, id string }{
+		{"createpost", "post_fields"}, {"createpost", "post_decode"},
+		{"quickstart", "registration"}, {"quickstart", "validate_registration"},
+	} {
+		source, err := os.ReadFile(filepath.Join(root, "examples", snippet.program, "main.go"))
 		if err != nil {
 			return "", err
 		}
-		replacements = append(replacements, struct{ key, value string }{"{{" + strings.ToUpper(id) + "}}", block})
+		block, err := extract(string(source), snippet.id)
+		if err != nil {
+			return "", err
+		}
+		replacements = append(replacements, struct{ key, value string }{"{{" + strings.ToUpper(snippet.id) + "}}", block})
 	}
 	output := string(template)
 	for _, replacement := range replacements {

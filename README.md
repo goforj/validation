@@ -74,22 +74,51 @@ In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the 
 
 <a id="validating-a-registration"></a>
 
-## Validate values you already have
+## Validate a registration
 
-For configuration, domain values, or requests you have already decoded, pass named values to `validation.Validate`.
+Use the same definition when your caller already has a struct. Select both sides of a cross-field rule by their Go fields. Password confirmation uses the password on the current registration, and only business accounts need a company name.
+
+```go
+var registration = input.Define(func(u *Registration, r *input.Rules) {
+	r.Field(&u.Name).Required().MinLen(2).MaxLen(100)
+	r.Field(&u.Email).Required().IsEmail().Message("Enter a valid email address.")
+
+	r.Field(&u.Password).Required().MinLen(12)
+	r.Field(&u.PasswordConfirmation).Required().SameAs(&u.Password)
+
+	r.Field(&u.AccountType).OneOf("personal", "business")
+	r.Field(&u.Company).RequiredWhen(&u.AccountType, "business")
+
+	r.Field(&u.Age).Min(18)
+	r.Field(&u.Terms).Accepted()
+})
+```
+
+Pass the existing registration to `Validate`. The method reads its fields without modifying them.
+
+```go
+registrationErr := registration.Validate(context.Background(), &req)
+```
+
+A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](examples/quickstart/main.go).
+
+## Validate individual values
+
+For values that do not belong to one struct, pass named values to `validation.Validate`.
 
 ```go
 err := validation.Validate(
 	validation.String("name", "Ada").Required().Min(2),
 	validation.String("email", "ada@example.com").Required().IsEmail(),
 	validation.Number("age", 36).Min(18),
+	validation.Bool("terms", true).Accepted(),
 )
 
 fmt.Println(err)
 // <nil>
 ```
 
-The [registration example](examples/quickstart/main.go) checks password confirmation, requires a company name for business accounts, and returns field-specific messages. The [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
+For partial updates, the [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
 
 ## How it works
 
@@ -110,7 +139,7 @@ Run from the repository root with `go run ./examples/<name>`. Tests verify every
 
 | Group | Functions |
 | ---: | :--- |
-| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) |
+| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |
 | **Values** | [String](#string) · [Number](#number) · [Bool](#bool) · [Validate](#validate) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) · [IsUUID](#isuuid) · [IsUUIDv4](#isuuidv4) · [IsUUIDv7](#isuuidv7) · [IsIP](#isip) · [IsIPv4](#isipv4) · [IsIPv6](#isipv6) · [IsJSON](#isjson) · [IsBase64](#isbase64) |
 | **Conditions** | [When](#when) |
@@ -150,33 +179,11 @@ err := validation.Validate(
 	validation.String("name", "Ada").Required().Min(2),
 	validation.String("email", "ada@example.com").Required().IsEmail(),
 	validation.Number("age", 36).Min(18),
+	validation.Bool("terms", true).Accepted(),
 )
 
 fmt.Println(err)
 // <nil>
-```
-
-```go
-registrationErr := validation.Validate(
-	// Identity and contact details.
-	validation.String("name", req.Name).Required().Min(2).Max(100),
-	validation.String("email", req.Email).Required().IsEmail().
-		Message("Enter a valid email address."),
-
-	// Password length and confirmation.
-	validation.String("password", req.Password).Required().Min(12),
-	validation.String("password_confirmation", req.PasswordConfirmation).
-		Required().Equal(req.Password),
-
-	// Business accounts must provide a company name.
-	validation.String("account_type", req.AccountType).In("personal", "business"),
-	validation.String("company", req.Company).
-		RequiredIf(req.AccountType == "business"),
-
-	// Eligibility and consent.
-	validation.Number("age", req.Age).Min(18),
-	validation.Bool("terms", req.Terms).Accepted(),
-)
 ```
 
 ```go

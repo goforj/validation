@@ -56,14 +56,28 @@ In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the 
 
 <a id="validating-a-registration"></a>
 
-## Validate values you already have
+## Validate a registration
 
-For configuration, domain values, or requests you have already decoded, pass named values to `validation.Validate`.
+Use the same definition when your caller already has a struct. Select both sides of a cross-field rule by their Go fields. Password confirmation uses the password on the current registration, and only business accounts need a company name.
+
+```go
+{{REGISTRATION}}```
+
+Pass the existing registration to `Validate`. The method reads its fields without modifying them.
+
+```go
+{{VALIDATE_REGISTRATION}}```
+
+A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](examples/quickstart/main.go).
+
+## Validate individual values
+
+For values that do not belong to one struct, pass named values to `validation.Validate`.
 
 ```go
 {{QUICKSTART}}```
 
-The [registration example](examples/quickstart/main.go) checks password confirmation, requires a company name for business accounts, and returns field-specific messages. The [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
+For partial updates, the [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
 
 ## How it works
 
