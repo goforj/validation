@@ -91,7 +91,7 @@ func TestGenerate(t *testing.T) {
 
 // TestSourceErrors protects generation from missing and malformed authoritative inputs.
 func TestSourceErrors(t *testing.T) {
-	for _, name := range []string{"root", "source", "template", "program", "snippet", "syntax", "symbol", "currency_list", "description", "demonstration", "duplicate", "marker", "write"} {
+	for _, name := range []string{"root", "source", "template", "program", "post_program", "post_snippet", "snippet", "syntax", "symbol", "currency_list", "description", "demonstration", "duplicate", "marker", "write"} {
 		t.Run(name, func(t *testing.T) {
 			root := fixture(t)
 			entries := sections
@@ -106,6 +106,12 @@ func TestSourceErrors(t *testing.T) {
 				}
 			case "program":
 				entries = []section{{"Values", []string{"String"}, "missing", []string{"quickstart"}, ""}}
+			case "post_program":
+				if err := os.Remove(filepath.Join(root, "examples", "createpost", "main.go")); err != nil {
+					t.Fatal(err)
+				}
+			case "post_snippet":
+				write(t, filepath.Join(root, "examples", "createpost", "main.go"), "package main")
 			case "snippet":
 				write(t, filepath.Join(root, "examples", "quickstart", "main.go"), "package main")
 			case "syntax":

@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="300" alt="GoForj validation gopher with a checklist">
 </p>
 
-<p align="center">Typed fluent validation with reusable rules and useful field errors.</p>
+<p align="center">Validate JSON against the fields of your Go model and get a populated struct back.</p>
 
 <p align="center">
   <a href="https://pkg.go.dev/github.com/goforj/validation"><img src="https://pkg.go.dev/badge/github.com/goforj/validation.svg" alt="Go Reference"></a>
@@ -11,7 +11,7 @@
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
   <img src="https://img.shields.io/badge/go-1.24%2B-blue.svg" alt="Go 1.24 or newer">
   <!-- goforj:release-badges:start -->
-<a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
+<a href="https://github.com/goforj/validation/releases/latest"><img src="https://img.shields.io/github/v/release/goforj/validation?label=version" alt="Latest release"></a>
   <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
   <a href="https://app.codecov.io/gh/goforj/validation"><img src="docs/assets/coverage.svg" alt="Measured unit coverage"></a>
@@ -28,50 +28,42 @@
 </p>
 <!-- goforj:navigation:end -->
 
-Keep field names, values, and constraints together. Validate decoded requests, configuration, and domain values using ordinary Go code, with no runtime dependencies.
+<a id="bind-json-to-selected-model-fields"></a>
 
 ## Quick start
 
-Requires Go 1.24 or newer.
+Let authors set a post's title and body while the database assigns its ID. Install the library with Go 1.24 or newer.
 
 ```sh
 go get github.com/goforj/validation
 ```
 
-Pass field names and values into typed chains, then validate them together:
+Import `github.com/goforj/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
+
+```go
+{{POST_FIELDS}}```
+
+Pass a request body to `Decode`. For `{"id":99,"title":"Field notes","body":"The first frost arrived."}`, the result is a fresh `*Post` you can pass to your repository.
+
+```go
+{{POST_DECODE}}```
+
+The submitted `id` is ignored because the definition selects only `Title` and `Body`. A blank body returns a `*validation.Errors` with the code `not_blank` under the JSON field name `body`. [Run the complete example](examples/createpost/main.go).
+
+Selected fields are required by default. Use `.Optional()` to allow omission and a pointer field when you need to distinguish omission from a submitted zero value. Explicit JSON `null` returns a decoding error.
+
+In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the same definition. [Save a post with GoForj Web](https://goforj.dev/data/save-posts#save-the-title-and-body).
+
+<a id="validating-a-registration"></a>
+
+## Validate values you already have
+
+For configuration, domain values, or requests you have already decoded, pass named values to `validation.Validate`.
 
 ```go
 {{QUICKSTART}}```
 
-## Validating a registration
-
-For a fuller request, add password confirmation, conditional requirements, and custom messages. The [complete program](examples/quickstart/main.go) includes the request model and sample input:
-
-```go
-{{REGISTRATION}}```
-
-This request contains invalid input. Inspect a field's message or iterate over the issue paths and stable codes:
-
-```go
-{{QUICKSTART_ERRORS}}```
-
-For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 when the availability service returns an operational error.
-
-## Bind JSON to selected model fields
-
-Define the fields a client can supply once. Each decode builds a fresh model. The rules use the model's JSON tags for field names in error responses.
-
-```go
-var createPost = input.Define(func(p *Post, r *input.Rules) {
-    r.Field(&p.Title).NotBlank().MaxLen(200)
-    r.Field(&p.Body).NotBlank()
-    r.Field(&p.ReadingMinutes).Optional().Range(1, 120)
-})
-
-post, err := createPost.Decode(ctx, body)
-```
-
-Import `github.com/goforj/validation/input`. Select direct, exported scalar fields. Omitted optional fields keep their zero value, explicit null fails, and undeclared keys are ignored. Use a pointer for an optional value when the model must preserve absence.
+The [registration example](examples/quickstart/main.go) checks password confirmation, requires a company name for business accounts, and returns field-specific messages. The [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
 
 ## How it works
 

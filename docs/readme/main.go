@@ -71,12 +71,13 @@ func render(root string, entries []section) (string, error) {
 		return "", err
 	}
 	var index, examples strings.Builder
-	var sources []string
+	sources := []string{"[createpost](examples/createpost/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
+	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) |\n")
 	lastGroup := ""
 	seen := make(map[string]bool)
 	programs := make(map[string]bool)
-	quickstart, registration, quickstartErrors := "", "", ""
+	quickstart := ""
 	for _, entry := range entries {
 		path := "examples/" + entry.program + "/main.go"
 		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
@@ -140,24 +141,28 @@ func render(root string, entries []section) (string, error) {
 		}
 		if entry.program == "quickstart" {
 			quickstart = blocks[0]
-			if len(blocks) > 1 {
-				registration = blocks[1]
-			}
-			if len(blocks) > 2 {
-				quickstartErrors = blocks[2]
-			}
 		}
 	}
 	currencies, err := currencySelectors(symbols)
 	if err != nil {
 		return "", err
 	}
+	postSource, err := os.ReadFile(filepath.Join(root, "examples", "createpost", "main.go"))
+	if err != nil {
+		return "", err
+	}
 	replacements := []struct{ key, value string }{
-		{"{{QUICKSTART}}", quickstart}, {"{{REGISTRATION}}", registration},
-		{"{{QUICKSTART_ERRORS}}", quickstartErrors},
+		{"{{QUICKSTART}}", quickstart},
 		{"{{INDEX}}", index.String()},
 		{"{{EXAMPLES}}", examples.String()}, {"{{SOURCES}}", strings.Join(sources, " · ") + "\n"},
 		{"{{CURRENCIES}}", currencies},
+	}
+	for _, id := range []string{"post_fields", "post_decode"} {
+		block, err := extract(string(postSource), id)
+		if err != nil {
+			return "", err
+		}
+		replacements = append(replacements, struct{ key, value string }{"{{" + strings.ToUpper(id) + "}}", block})
 	}
 	output := string(template)
 	for _, replacement := range replacements {
