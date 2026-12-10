@@ -57,6 +57,22 @@ This request contains invalid input. Inspect a field's message or iterate over t
 
 For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 when the availability service returns an operational error.
 
+## Bind JSON to selected model fields
+
+Define the fields a client can supply once. Each decode builds a fresh model. The rules use the model's JSON tags for field names in error responses.
+
+```go
+var createPost = input.Define(func(p *Post, r *input.Rules) {
+    r.Field(&p.Title).NotBlank().MaxLen(200)
+    r.Field(&p.Body).NotBlank()
+    r.Field(&p.ReadingMinutes).Optional().Range(1, 120)
+})
+
+post, err := createPost.Decode(ctx, body)
+```
+
+Import `github.com/goforj/validation/input`. Select direct, exported scalar fields. Omitted optional fields keep their zero value, explicit null fails, and undeclared keys are ignored. Use a pointer for an optional value when the model must preserve absence.
+
 ## How it works
 
 - **Values are explicit.** Zero and false are ordinary values. Rules evaluate empty strings unless you use a lazy condition to omit a field. Required checks run before content checks.
