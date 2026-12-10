@@ -9,4 +9,4 @@ fuzz: elapsed: 18s, execs: 2108276 (94857/sec), new interesting: 396 (total: 408
 fuzz: elapsed: 21s, execs: 2324210 (72005/sec), new interesting: 396 (total: 408)
 fuzz: elapsed: 21s, execs: 2324210 (0/sec), new interesting: 396 (total: 408)
 PASS
-ok  	github.com/goforj/validation	21.233s
+ok  	goforj.dev/validation	21.233s

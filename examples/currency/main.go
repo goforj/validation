@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main validates the accepted currencies of a decoded request.

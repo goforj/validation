@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/goforj/validation/internal/violation"
+	"goforj.dev/validation/internal/violation"
 )
 
 // Field is a deferred validation operation constructed by a typed builder or group.

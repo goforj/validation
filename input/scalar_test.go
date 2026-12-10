@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/goforj/validation/input"
+	"goforj.dev/validation/input"
 )
 
 type nullableText struct{ value string }

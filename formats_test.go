@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // TestFormats verifies direct format methods against positive and malformed inputs.

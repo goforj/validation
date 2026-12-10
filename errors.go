@@ -5,7 +5,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/goforj/validation/internal/violation"
+	"goforj.dev/validation/internal/violation"
 )
 
 // Violation is a coded, client-facing failure returned by a rule.

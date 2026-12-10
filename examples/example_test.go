@@ -47,7 +47,7 @@ func TestExamples(t *testing.T) {
 			}
 			coverage := os.Getenv("VALIDATION_EXAMPLE_COVERAGE_DIR")
 			if coverage != "" {
-				args = append(args, "-cover", "-covermode=atomic", "-coverpkg=github.com/goforj/validation/...")
+				args = append(args, "-cover", "-covermode=atomic", "-coverpkg=goforj.dev/validation/...")
 			}
 			args = append(args, "./"+filepath.Dir(filename))
 			cmd := exec.CommandContext(ctx, "go", args...)

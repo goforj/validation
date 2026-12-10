@@ -8,7 +8,7 @@ import (
 	"io"
 	"reflect"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // ErrInvalidPayload identifies malformed JSON objects and incompatible JSON field types.

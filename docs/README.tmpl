@@ -5,7 +5,7 @@
 <p align="center">Typed fluent validation with reusable rules and useful field errors.</p>
 
 <p align="center">
-  <a href="https://pkg.go.dev/github.com/goforj/validation"><img src="https://pkg.go.dev/badge/github.com/goforj/validation.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/goforj.dev/validation"><img src="https://pkg.go.dev/badge/goforj.dev/validation.svg" alt="Go Reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/ci.yml"><img src="https://github.com/goforj/validation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
@@ -35,7 +35,7 @@ Keep field names, values, and constraints together. Validate decoded requests, c
 Requires Go 1.24 or newer.
 
 ```sh
-go get github.com/goforj/validation
+go get goforj.dev/validation
 ```
 
 Pass field names and values into typed chains, then validate them together:
@@ -71,7 +71,7 @@ var createPost = input.Define(func(p *Post, r *input.Rules) {
 post, err := createPost.Decode(ctx, body)
 ```
 
-Import `github.com/goforj/validation/input`. Select direct, exported scalar fields. Omitted optional fields keep their zero value, explicit null fails, and undeclared keys are ignored. Use a pointer for an optional value when the model must preserve absence.
+Import `goforj.dev/validation/input`. Select direct, exported scalar fields. Omitted optional fields keep their zero value, explicit null fails, and undeclared keys are ignored. Use a pointer for an optional value when the model must preserve absence.
 
 ## How it works
 

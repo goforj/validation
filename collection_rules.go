@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"strconv"
 
-	"github.com/goforj/validation/internal/violation"
+	"goforj.dev/validation/internal/violation"
 )
 
 // configuredRule exposes only library-owned construction errors to field preflight.

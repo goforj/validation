@@ -1,6 +1,6 @@
 package main
 
-import "github.com/goforj/validation"
+import "goforj.dev/validation"
 
 // main contains intentional type errors checked by TestInvalidAPIsDoNotCompile.
 func main() {
