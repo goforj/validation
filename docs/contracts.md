@@ -12,6 +12,8 @@ Slice membership uses reflect.DeepEqual, distinguishing nil and empty collection
 
 When constructs its field lazily. A pointer can distinguish a supplied value from nil, but standard JSON decoding maps both absent and null fields to nil pointers. Use Input[T] when an endpoint needs to preserve all three states.
 
+`Number(path, value).Between(min, max)` includes both endpoints and compares in the original numeric type. A range failure has code `between` and parameters `min` and `max`. Non-finite bounds or a lower bound above the upper bound are configuration errors.
+
 ## Rules and errors
 
 Rule[T] implementations can be ordinary application or third-party types. Using accepts the builder's exact type. Format methods preserve defined string types. RuleFunc and ContextRuleFunc adapt functions. RuleWithContext takes precedence over Validate when both are available. Check attaches a context-aware function directly.
@@ -61,6 +63,8 @@ Input-size limits remain application policy. Put Max before IsJSON, IsBase64, or
 
 `Presence` skips missing inputs by default, rejects explicit null, and validates supplied values lazily. `Nullable` permits explicit null. `Required` always requires a supplied, non-null value, including on a nullable chain. It permits supplied zero values; apply content rules inside the callback when those should fail. An empty child path inherits the presence path. `Label` and `Message` on the presence chain affect presence failures; child builders own their content messages. A nil callback is always a configuration error. Presence distinguishes supplied JSON values, not application-specific notions of emptiness inside arbitrary domain types. Provided does not inspect Go values for nil pointers or interfaces; use Null to represent an explicit JSON null.
 
+`StringInput(path, input)` applies string rules to a supplied value. An omitted property skips content rules. Explicit null fails with `null` unless the chain includes `Nullable()`. `Required()` rejects omission, null, and the empty string. An optional supplied empty string still runs all applicable content checks. Invalid rule configurations return a configuration error even on omitted inputs.
+
 ## Additional format policies
 
 All format checks are local syntax checks. `IsULID` accepts the case-insensitive Crockford alphabet and rejects 128-bit overflow, following the [ULID specification](https://github.com/ulid/spec). `IsHostname` accepts ASCII DNS labels, including single-label hosts and an optional trailing root dot; international names must already use their ASCII representation. `IsCIDR` accepts IPv4 or IPv6 prefixes, including nonzero host bits, without rewriting them. `IsMAC` accepts the standard library's spellings for 48-bit and 64-bit addresses.
@@ -99,9 +103,3 @@ The decimal example uses `json.Number` amounts, package-defined `CurrencyCode` v
 Select at least one currency before evaluation. A chain without selections is a configuration error. Matching is exact and case-sensitive, with no whitespace trimming or case conversion. An empty or unselected code fails with `currency`; add `Required` to report empty input as `required`. An allowlist failure stops that field before application checks, including with `CollectAll`. Selectors configure the same prerequisite regardless of their position around content checks. To customize its message, put `Message` after the selector chain and before custom checks. Adding selectors preserves that message and does not change another builder branch.
 
 The package identifiers and selector methods are generated from a pinned [SIX ISO 4217 List One snapshot](../testdata/currency-codes.txt), including currency, fund, and special-purpose identifiers. They identify codes only. They do not promise that a code is accepted by a payment provider, currently in circulation, or appropriate for a transaction. Applications explicitly choose their accepted codes through the fluent selectors. There is no runtime currency-data lookup or automatic policy update. The source includes no decimal-place metadata, rates, or monetary rules. Future identifier maintenance must preserve existing exported constants and methods.
-
-## PATCH strings and numeric ranges
-
-`StringInput(path, input)` applies string rules to a supplied value. An omitted property skips content rules. Explicit null fails with `null` unless the chain includes `Nullable()`. `Required()` rejects omission, null, and the empty string. An optional supplied empty string still runs all applicable content checks. Invalid rule configurations return a configuration error even on omitted inputs.
-
-`Number(path, value).Between(min, max)` includes both endpoints and compares in the original numeric type. A range failure has code `between` and parameters `min` and `max`. Non-finite bounds or a lower bound above the upper bound are configuration errors.

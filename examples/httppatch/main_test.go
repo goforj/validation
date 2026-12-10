@@ -23,9 +23,9 @@ func TestPatchResponses(t *testing.T) {
 	}{
 		{"unreadable", iotest.ErrReader(offline), 400, "Could not read request\n", 0},
 		{"too large", strings.NewReader(strings.Repeat(" ", 4097)), 413, "Request body too large\n", 0},
-		{"trailing JSON", strings.NewReader("{}{}"), 400, "Expected a JSON object\n", 0},
-		{"wrong field type", strings.NewReader(`{"email":42}`), 400, "Expected a JSON object\n", 0},
-		{"null body", strings.NewReader("null"), 400, "Expected a JSON object\n", 0},
+		{"trailing JSON", strings.NewReader("{}{}"), 400, "Invalid profile payload\n", 0},
+		{"wrong field type", strings.NewReader(`{"email":42}`), 400, "Invalid profile payload\n", 0},
+		{"null body", strings.NewReader("null"), 400, "Invalid profile payload\n", 0},
 		{"invalid email", strings.NewReader(`{"email":"bad"}`), 422, "{\"email\":[\"The email field must be a valid email address.\"]}\n", 0},
 		{"dependency failure", strings.NewReader(`{"email":"ada@example.com"}`), 500, "Could not validate profile\n", 1},
 	} {

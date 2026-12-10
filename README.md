@@ -96,7 +96,7 @@ if errors.As(registrationErr, &failures) {
 }
 ```
 
-For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 for a failed availability check.
+For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 when the availability service returns an operational error.
 
 ## How it works
 

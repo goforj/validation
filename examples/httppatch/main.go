@@ -39,7 +39,7 @@ func updateProfile(available func(context.Context, string) error) http.HandlerFu
 		}
 		var patch *profilePatch
 		if err := json.Unmarshal(body, &patch); err != nil || patch == nil {
-			http.Error(w, "Expected a JSON object", http.StatusBadRequest)
+			http.Error(w, "Invalid profile payload", http.StatusBadRequest)
 			return
 		}
 		if err := patch.validate(r.Context(), available); err != nil {
@@ -68,11 +68,12 @@ func main() {
 	for _, body := range []string{`{}`, `{"email":null}`, `{"email":"ada@example.com"}`, `{"email":"taken@example.com"}`} {
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, httptest.NewRequest(http.MethodPatch, "/profile", strings.NewReader(body)))
-		fmt.Println(res.Code)
+		fmt.Printf("%s -> %d\n%s", body, res.Code, res.Body.String())
 	}
 	// Output:
-	// 204
-	// 204
-	// 204
-	// 422
+	// {} -> 204
+	// {"email":null} -> 204
+	// {"email":"ada@example.com"} -> 204
+	// {"email":"taken@example.com"} -> 422
+	// {"email":["That email address is already in use."]}
 }
