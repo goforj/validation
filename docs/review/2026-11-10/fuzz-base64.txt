@@ -7,4 +7,4 @@ fuzz: elapsed: 12s, execs: 2442505 (194612/sec), new interesting: 44 (total: 51)
 fuzz: elapsed: 15s, execs: 2442505 (0/sec), new interesting: 44 (total: 51)
 fuzz: elapsed: 16s, execs: 2442505 (0/sec), new interesting: 44 (total: 51)
 PASS
-ok  	github.com/goforj/validation/internal/formats	16.267s
+ok  	goforj.dev/validation/internal/formats	16.267s

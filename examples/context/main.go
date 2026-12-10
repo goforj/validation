@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main keeps an unavailable application dependency separate from invalid input.

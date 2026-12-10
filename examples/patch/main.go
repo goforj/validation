@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // ProfilePatch uses nil to represent an omitted email address.

@@ -14,7 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/goforj/validation/internal/violation"
+	"goforj.dev/validation/internal/violation"
 )
 
 // Rule identifies an immutable string-format rule.

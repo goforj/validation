@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main demonstrates reusable rule composition and configurable evaluation policies.

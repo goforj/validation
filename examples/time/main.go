@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main validates a booking window and its submitted calendar date.

@@ -32,9 +32,9 @@ if args[:3] == ['list', '-m', '-f']:
 elif args[:1] == ['get']:
     if mode == 'download-failure': sys.exit(1)
 elif args[:1] == ['test']:
-    if mode == 'library-test-failure' and args[-1] == 'github.com/goforj/validation': sys.exit(1)
+    if mode == 'library-test-failure' and args[-1] == 'goforj.dev/validation': sys.exit(1)
 elif args == ['list', '-m', '-json', 'all']:
-    module = {'Path': 'github.com/goforj/validation', 'Version': 'v0.0.0-20261110172507-727f1e547319'}
+    module = {'Path': 'goforj.dev/validation', 'Version': 'v0.0.0-20261110172507-727f1e547319'}
     if mode == 'replacement': module['Replace'] = {'Dir': '/local/checkout'}
     if mode == 'version-mismatch': module['Version'] = 'v0.1.0'
     if mode == 'missing-module': module['Path'] = 'example.com/other'
@@ -59,11 +59,11 @@ elif args == ['list', '-m', '-json', 'all']:
         self.assertNotEqual(lookup["cache"], download["cache"])
         self.assertEqual(lookup["proxy"], "https://proxy.golang.org,direct")
         self.assertEqual(download["proxy"], "https://proxy.golang.org")
-        self.assertEqual(download["args"][1], "github.com/goforj/validation@v0.0.0-20261110172507-727f1e547319")
+        self.assertEqual(download["args"][1], "goforj.dev/validation@v0.0.0-20261110172507-727f1e547319")
         self.assertEqual(download["sumdb"], "sum.golang.org")
         self.assertEqual(download["private"], "")
         self.assertEqual(download["work"], "off")
-        self.assertIn(["test", "-count=1", "github.com/goforj/validation"], [call["args"] for call in calls])
+        self.assertIn(["test", "-count=1", "goforj.dev/validation"], [call["args"] for call in calls])
         self.assertIn(["test", "-count=1", "./examples/..."], [call["args"] for call in calls])
         self.assertEqual({call["cache"] for call in calls if call["args"] == ["clean", "-modcache"]},
                          {lookup["cache"], download["cache"]})

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"slices"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // Field declares input rules for one selected model field. Define snapshots its configuration.
