@@ -14,6 +14,7 @@ import (
 	"goforj.dev/validation"
 )
 
+// snippet:http_patch
 // profilePatch lets clients omit the email or explicitly clear it with null.
 type profilePatch struct {
 	Email validation.Input[string] `json:"email"`
@@ -23,6 +24,8 @@ type profilePatch struct {
 func (p profilePatch) validate(ctx context.Context, available func(context.Context, string) error) error {
 	return validation.ValidateContext(ctx, validation.StringInput("email", p.Email).Nullable().IsEmail().Check(available))
 }
+
+// endsnippet:http_patch
 
 // updateProfile keeps malformed requests, invalid fields, and service failures distinct.
 func updateProfile(available func(context.Context, string) error) http.HandlerFunc {

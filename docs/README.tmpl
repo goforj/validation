@@ -24,7 +24,7 @@
   <a href="#quick-start">Quick Start</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#runnable-examples">Examples</a> ·
-  <a href="docs/api.md">API</a>
+  <a href="#api-index">API</a>
 </p>
 <!-- goforj:navigation:end -->
 
@@ -70,23 +70,19 @@ Pass the existing registration to `Validate`. The method reads its fields withou
 
 A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](examples/quickstart/main.go).
 
-## Enroll a device
-
-Select the three fields on `Device` that a client supplies. The format methods use the same rules for a decoded struct and for JSON.
+Inspect the failure message for a field or use the stable codes in an API response.
 
 ```go
-{{MOREFORMATS}}```
+{{QUICKSTART_ERRORS}}```
 
-The enrollment returns a field error if the ID, hostname, or MAC address is invalid. [Runnable device enrollment](examples/moreformats/main.go) · [All field rules](https://pkg.go.dev/goforj.dev/validation/input#Field).
+## Validate a PATCH request
 
-## Check a booking window
-
-For a booking with two `time.Time` fields, compare the end with the start on the current booking.
+A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction. The availability check runs only for a supplied, well-formed address.
 
 ```go
-{{TIME}}```
+{{HTTP_PATCH}}```
 
-An end equal to or earlier than the start fails with the code `after`. Use `booking.Validate(ctx, &req)` for an existing booking or `booking.Decode(ctx, body)` for an RFC 3339 JSON request. [Runnable booking example](examples/time/main.go).
+The [complete HTTP handler](examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
 
 ## How it works
 
@@ -94,20 +90,21 @@ A definition reads only the fields you select. JSON keys are required by default
 
 ## Runnable examples
 
-Run `go run ./examples/time` from the repository root to try the booking example. Each program below has a test for its displayed output.
+Run an example from the repository root, for example `go run ./examples/time`. Try [a booking window](#after) for a cross-field time comparison or [device enrollment](#isulid) for identifier and network formats.
 
-| Task | Example |
-| --- | --- |
-| Bind a post or validate a registration | [Post](examples/createpost/main.go) · [Registration](examples/quickstart/main.go) |
-| Validate a webhook or enroll a device | [Webhook](examples/formats/main.go) · [Device](examples/moreformats/main.go) |
-| Validate optional PATCH fields | [HTTP handler](examples/httppatch/main.go) |
-| Check an order's line items or a payment amount | [Order](examples/nested/main.go) · [Payment](examples/decimal/main.go) |
-| Apply a custom rule or check with a service | [Custom rule](examples/custom/main.go) · [Request context](examples/context/main.go) |
+{{SOURCES}}
 
 ## API index
 
-Browse the [field methods](https://pkg.go.dev/goforj.dev/validation/input#Field) or look up [value rules and runnable examples by category](docs/api.md).
+Jump to an example by rule or browse the [standalone API reference](docs/api.md).
 
+{{INDEX}}
+{{EXAMPLES}}
+<a id="currency-selectors"></a>
+
+## Currency selectors
+
+{{CURRENCIES}}
 ## Development
 
 ```sh

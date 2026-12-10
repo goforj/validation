@@ -74,21 +74,29 @@ func TestGenerate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	output := string(ref)
-	for _, match := range regexp.MustCompile(`\]\(#([^)]*)\)`).FindAllStringSubmatch(output, -1) {
-		if !strings.Contains(output, `id="`+match[1]+`"`) {
-			t.Fatalf("unresolved anchor: %s", match[1])
+	for _, output := range []string{string(ref), string(second)} {
+		for _, match := range regexp.MustCompile(`\]\(#([^)]*)\)`).FindAllStringSubmatch(output, -1) {
+			if !strings.Contains(output, `id="`+match[1]+`"`) {
+				t.Fatalf("unresolved anchor: %s", match[1])
+			}
 		}
-	}
-	for _, entry := range sections {
-		heading := "### " + strings.Join(entry.apis, " · ") + "\n"
-		if !strings.Contains(output, heading) {
-			t.Fatal("missing API section", heading)
-		}
-		_, after, _ := strings.Cut(output, heading)
-		section, _, _ := strings.Cut(after, "\n## ")
-		if !strings.Contains(section, "```go") {
-			t.Fatal("section has no example", heading)
+		for _, entry := range sections {
+			heading := "### " + strings.Join(entry.apis, " · ") + "\n"
+			if !strings.Contains(output, heading) {
+				t.Fatal("missing API section", heading)
+			}
+			_, after, _ := strings.Cut(output, heading)
+			section, _, _ := strings.Cut(after, "\n## ")
+			source, err := os.ReadFile(filepath.Join(root, "examples", entry.program, "main.go"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, id := range entry.snippets {
+				block, err := extract(string(source), id)
+				if err != nil || !strings.Contains(section, "```go\n"+block+"```") {
+					t.Fatalf("missing inline example %s/%s: %v", entry.program, id, err)
+				}
+			}
 		}
 	}
 }

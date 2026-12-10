@@ -23,7 +23,7 @@ type section struct {
 
 // sections curates consumer operations rather than enumerating implementation plumbing.
 var sections = []section{
-	{"Values", []string{"String", "Validate"}, "quickstart", []string{"quickstart"}, ""},
+	{"Values", []string{"String", "Validate", "In"}, "quickstart", []string{"quickstart"}, ""},
 	{"Formats", []string{"IsEmail", "IsURL"}, "formats", []string{"formats"}, ""},
 	{"Conditions", []string{"When"}, "patch", []string{"patch"}, ""},
 	{"Collections", []string{"Group", "Slice", "Each"}, "nested", []string{"nested"}, ""},
@@ -31,12 +31,21 @@ var sections = []section{
 	{"Context", []string{"ValidateContext", "Check"}, "context", []string{"context"}, ""},
 	{"Domain values", []string{"Value", "RuleFunc", "ContextRuleFunc"}, "domain", []string{"domain"}, ""},
 	{"Errors", []string{"Label", "Message", "First", "Messages", "Issues"}, "errors", []string{"errors"}, ""},
-	{"Catalog items", []string{"Match", "Min"}, "constraints", []string{"constraints"}, "StringField.Match"},
+	{"Catalog items", []string{"Match", "Min", "NotBlank"}, "constraints", []string{"constraints"}, "StringField.Match"},
 	{"Print jobs", []string{"StartsWith", "MultipleOf"}, "advanced", []string{"print_run"}, "StringField.StartsWith"},
 	{"Collection constraints", []string{"Map", "Unique", "UniqueBy", "HasKey", "OnlyKeys"}, "advanced", []string{"label_rule", "collection_rules"}, ""},
-	{"Dates and times", []string{"After"}, "time", []string{"time"}, ""},
+	{"Check a booking window", []string{"After", "Required"}, "time", []string{"time"}, ""},
 	{"Optional inputs", []string{"Presence", "StringInput", "Nullable", "Optional", "Provided", "Null", "IsPresent", "IsNull", "Get"}, "presence", []string{"presence_rule", "presence", "presence_values", "optional"}, ""},
-	{"Device enrollment", []string{"IsULID", "IsHostname", "IsMAC"}, "moreformats", []string{"moreformats"}, ""},
+	{"Enroll a device", []string{"IsULID", "IsHostname", "IsMAC"}, "moreformats", []string{"moreformats"}, ""},
+	{"Webhook events", []string{"IsUUIDv7", "IsUUIDv4", "IsUUID", "IsJSON", "IsBase64"}, "formats", []string{"event"}, "StringField.IsUUIDv7"},
+	{"Network addresses", []string{"IsCIDR", "IsIP", "IsIPv4", "IsIPv6"}, "moreformats", []string{"network"}, "StringField.IsCIDR"},
+	{"Device activation", []string{"IsE164", "IsBase64URL", "IsDigits", "Len"}, "moreformats", []string{"activation"}, "StringField.IsE164"},
+	{"Product labels", []string{"IsAlphanumeric", "IsUppercase", "IsAlpha", "IsLowercase", "IsUTF8", "NotContains", "IsASCII", "EndsWith", "Contains"}, "constraints", []string{"productlabel"}, "StringField.IsAlphanumeric"},
+	{"Local dates", []string{"IsDate", "IsDateIn"}, "time", []string{"pickup"}, "StringField.IsDate"},
+	{"Numeric bounds", []string{"Number", "GreaterThan", "LessThan", "Between"}, "advanced", []string{"thresholds"}, "NumberField.Between"},
+	{"Excluded values", []string{"NotEqual", "NotIn", "Equal"}, "advanced", []string{"release_channel"}, "StringField.NotIn"},
+	{"Deployment approval", []string{"Bool", "Accepted", "RequiredIf", "Max"}, "advanced", []string{"approval"}, "StringField.RequiredIf"},
+	{"Renewal times", []string{"Time", "Before"}, "time", []string{"renewal"}, "TimeField.Before"},
 	{"Composition", []string{"Any", "All", "Not"}, "policies", []string{"composition_rules", "composition"}, ""},
 	{"Evaluation policy", []string{"New", "CollectAll", "StopOnFirstError", "FormatMessages"}, "policies", []string{"policies"}, ""},
 	{"Exact decimals", []string{"Decimal", "MaxScale"}, "decimal", []string{"decimal"}, ""},
@@ -76,7 +85,7 @@ func render(root string, entries []section) (manual, error) {
 		return manual{}, err
 	}
 	var index, examples strings.Builder
-	sources := []string{"[createpost](../examples/createpost/main.go)"}
+	sources := []string{"[createpost](examples/createpost/main.go)", "[httppatch](examples/httppatch/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
 	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |\n")
 	lastGroup := ""
@@ -103,6 +112,13 @@ func render(root string, entries []section) (manual, error) {
 				demonstrated[name] = true
 			}
 			blocks = append(blocks, snippet)
+		}
+		// Preserve links to the original reference headings alongside the task headings.
+		if entry.group == "Enroll a device" {
+			examples.WriteString("<a id=\"device-enrollment\"></a>\n\n")
+		}
+		if entry.group == "Check a booking window" {
+			examples.WriteString("<a id=\"dates-and-times\"></a>\n\n")
 		}
 		if lastGroup != entry.group {
 			fmt.Fprintf(&examples, "## %s\n\n", entry.group)
@@ -140,7 +156,7 @@ func render(root string, entries []section) (manual, error) {
 			examples.WriteString("See the [complete currency selector list](#currency-selectors).\n\n")
 		}
 		if !programs[entry.program] {
-			sources = append(sources, fmt.Sprintf("[%s](../%s)", entry.program, path))
+			sources = append(sources, fmt.Sprintf("[%s](%s)", entry.program, path))
 			programs[entry.program] = true
 		}
 	}
@@ -148,11 +164,17 @@ func render(root string, entries []section) (manual, error) {
 	if err != nil {
 		return manual{}, err
 	}
-	var replacements []struct{ key, value string }
+	sourceLinks := strings.Join(sources, " · ")
+	replacements := []struct{ key, value string }{
+		{"{{INDEX}}", strings.ReplaceAll(index.String(), "](../README.md#", "](#")},
+		{"{{EXAMPLES}}", examples.String()},
+		{"{{CURRENCIES}}", currencies},
+		{"{{SOURCES}}", sourceLinks},
+	}
 	for _, snippet := range []struct{ program, id string }{
 		{"createpost", "post_fields"}, {"createpost", "post_decode"},
 		{"quickstart", "registration"}, {"quickstart", "validate_registration"},
-		{"time", "time"}, {"moreformats", "moreformats"},
+		{"quickstart", "quickstart_errors"}, {"httppatch", "http_patch"},
 	} {
 		source, err := os.ReadFile(filepath.Join(root, "examples", snippet.program, "main.go"))
 		if err != nil {
@@ -172,7 +194,7 @@ func render(root string, entries []section) (manual, error) {
 		output = strings.Replace(output, replacement.key, replacement.value, 1)
 	}
 	reference := "# Validation API examples\n\n[Model validation guide](../README.md) · [All field methods](https://pkg.go.dev/goforj.dev/validation/input#Field) · [Package reference](https://pkg.go.dev/goforj.dev/validation)\n\n" +
-		index.String() + "\n## Runnable programs\n\n" + strings.Join(sources, " · ") + "\n\n" + examples.String() +
+		index.String() + "\n## Runnable programs\n\n" + strings.ReplaceAll(sourceLinks, "](examples/", "](../examples/") + "\n\n" + examples.String() +
 		"<a id=\"currency-selectors\"></a>\n\n## Currency selectors\n\n" + currencies
 	return manual{readme: output, reference: reference}, nil
 }
