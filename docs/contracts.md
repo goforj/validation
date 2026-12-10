@@ -1,8 +1,23 @@
 # Validation contracts
 
+## Model fields
+
+`input.Define` selects direct, exported fields for `Decode` and `Validate`. The JSON tag supplies each field's error key. A definition can be shared across requests. A cross-field rule must reference another selected field on the same model. Both methods read the selected values before evaluating rules, so declaration order does not affect comparisons.
+
+| Input | `Decode(ctx, body)` | `Validate(ctx, &model)` |
+| --- | --- | --- |
+| Missing value | An omitted key is absent. | A nil pointer or database null is absent. Plain scalars are always present. |
+| Zero or false | An explicit value runs its rules. | The field value runs its rules. |
+| Explicit JSON null | Returns `input.ErrInvalidPayload`, including for optional fields. | Once decoded into a Go pointer, null and omission can both be nil. |
+| Result | Returns a fresh model containing only selected fields. | Returns an error or nil and leaves the model untouched. |
+
+Selected fields must be present by default. On text, `Required()` also rejects an empty string. `Optional().Required()` allows omission and rejects a supplied empty string. `RequiredWhen(&u.AccountType, "business")` requires a present, nonempty string for business accounts and allows omission for other accounts. `SameAs` compares text with a present peer field. `Message` changes the preceding rule's message and keeps its code.
+
+For nullable database fields, `Decode` writes the scalar through `SetValid`. To validate an existing model, its nullable type must also implement `database/sql/driver.Valuer`. Errors reading the value are returned to the caller.
+
 ## Values and presence
 
-Validation accepts application values after decoding. It does not trim, coerce, bind a request, or infer presence from zero values. Numeric zero and boolean false are valid inputs to their respective rules. Number builders reject NaN and infinities. Comparisons preserve the field's numeric type, including full-width integers.
+The root validation package accepts application values after decoding. It does not trim, coerce, bind a request, or infer presence from zero values. Numeric zero and boolean false are valid inputs to their respective rules. Number builders reject NaN and infinities. Comparisons preserve the field's numeric type, including full-width integers.
 
 String lengths count Unicode code points. Required rejects only an empty string; NotBlank also rejects Unicode whitespace. Slice lengths count elements, with Required rejecting both nil and empty slices. RequiredIf(false) disables only that requirement. Other constraints still apply.
 

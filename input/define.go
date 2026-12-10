@@ -1,4 +1,4 @@
-// Package input binds JSON objects to explicitly selected fields of a Go struct.
+// Package input validates selected fields of Go structs and binds JSON to the same fields.
 package input
 
 import (
@@ -8,15 +8,16 @@ import (
 	"strings"
 )
 
-// Validator holds an immutable create-input definition and can be shared by requests.
+// Validator holds an immutable field definition shared by Validate and Decode.
 type Validator[T any] struct {
 	fields []Field
 }
 
 // Rules identifies selected fields on the model supplied to Define.
 type Rules struct {
-	model  reflect.Value
-	fields []*Field
+	model      reflect.Value
+	fields     []*Field
+	references []int
 }
 
 // Define compiles selectors on a temporary model. It panics on invalid declarations
@@ -32,6 +33,16 @@ func Define[T any](declare func(*T, *Rules)) *Validator[T] {
 	for i, field := range rules.fields {
 		result.fields[i] = *field
 		result.fields[i].checks = slices.Clone(field.checks)
+		result.fields[i].owner = nil
+		if field.presence != nil {
+			presence := *field.presence
+			result.fields[i].presence = &presence
+		}
+	}
+	for _, index := range rules.references {
+		if !slices.ContainsFunc(result.fields, func(f Field) bool { return f.index == index }) {
+			panic(fmt.Sprintf("input: referenced field %s must also be selected", rules.model.Type().Field(index).Name))
+		}
 	}
 	return result
 }
@@ -39,32 +50,49 @@ func Define[T any](declare func(*T, *Rules)) *Validator[T] {
 // Field selects a direct exported scalar field by its address on the declaration model.
 // Its JSON key comes from the json tag or the Go field name.
 func (r *Rules) Field(pointer any) *Field {
+	i := r.fieldIndex(pointer)
+	t := r.model.Type()
+	sf := t.Field(i)
+	name, options, _ := strings.Cut(sf.Tag.Get("json"), ",")
+	if name == "-" || slices.Contains(strings.Split(options, ","), "string") {
+		panic(fmt.Sprintf("input: %s.%s has an incompatible json tag", t, sf.Name))
+	}
+	if name == "" {
+		name = sf.Name
+	}
+	for _, previous := range r.fields {
+		if previous.name == name {
+			panic(fmt.Sprintf("input: %s has two declarations for %q", t, name))
+		}
+	}
+	field := &Field{owner: r, name: name, index: i, kind: scalarKind(sf.Type)}
+	if field.kind == reflect.Invalid {
+		panic(fmt.Sprintf("input: %s.%s requires a scalar field", t, sf.Name))
+	}
+	r.fields = append(r.fields, field)
+	return field
+}
+
+// fieldIndex resolves an address on the declaration model without retaining caller values.
+func (r *Rules) fieldIndex(pointer any) int {
 	t := r.model.Type()
 	for i := range t.NumField() {
 		sf := t.Field(i)
-		if !sf.IsExported() || sf.Anonymous || sf.Type.Size() == 0 || r.model.Field(i).Addr().Interface() != pointer {
-			continue
+		if sf.IsExported() && !sf.Anonymous && sf.Type.Size() != 0 && r.model.Field(i).Addr().Interface() == pointer {
+			return i
 		}
-		name, options, _ := strings.Cut(sf.Tag.Get("json"), ",")
-		if name == "-" || slices.Contains(strings.Split(options, ","), "string") {
-			panic(fmt.Sprintf("input: %s.%s has an incompatible json tag", t, sf.Name))
-		}
-		if name == "" {
-			name = sf.Name
-		}
-		for _, previous := range r.fields {
-			if previous.name == name {
-				panic(fmt.Sprintf("input: %s has two declarations for %q", t, name))
-			}
-		}
-		field := &Field{name: name, index: i, kind: scalarKind(sf.Type)}
-		if field.kind == reflect.Invalid {
-			panic(fmt.Sprintf("input: %s.%s requires a scalar field", t, sf.Name))
-		}
-		r.fields = append(r.fields, field)
-		return field
 	}
-	panic(fmt.Sprintf("input: Field requires the address of a direct exported field on %s", t))
+	panic("input: expected the address of a direct exported field on " + t.String())
+}
+
+// textReference records a dependency for verification after all writable fields are known.
+func (r *Rules) textReference(pointer any) int {
+	index := r.fieldIndex(pointer)
+	if scalarKind(r.model.Type().Field(index).Type) != reflect.String {
+		panic("input: cross-field text rules require a text field")
+	}
+	r.references = append(r.references, index)
+	return index
 }
 
 // scalarKind classifies plain values, pointers and nullable database scalars.

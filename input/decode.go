@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"io"
 	"reflect"
-
-	"goforj.dev/validation"
 )
 
 // ErrInvalidPayload identifies malformed JSON objects and incompatible JSON field types.
@@ -36,13 +34,10 @@ func (v *Validator[T]) Decode(ctx context.Context, body io.Reader) (*T, error) {
 	}
 	model := new(T)
 	target := reflect.ValueOf(model).Elem()
-	var checks []validation.Field
+	values := make([]reflect.Value, target.NumField())
 	for _, field := range v.fields {
 		raw, present := object[field.name]
 		if !present {
-			if !field.optional {
-				checks = append(checks, validation.String(field.name, "").Required())
-			}
 			continue
 		}
 		if bytes.Equal(raw, []byte("null")) {
@@ -53,11 +48,9 @@ func (v *Validator[T]) Decode(ctx context.Context, body io.Reader) (*T, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid %s", ErrInvalidPayload, field.name)
 		}
-		for _, check := range field.checks {
-			checks = append(checks, check(field.name, value))
-		}
+		values[field.index] = value
 	}
-	if err := validation.ValidateContext(ctx, checks...); err != nil {
+	if err := v.validate(ctx, values); err != nil {
 		return nil, err
 	}
 	return model, nil

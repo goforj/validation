@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.png" width="300" alt="GoForj validation gopher with a checklist">
 </p>
 
-<p align="center">Typed fluent validation with reusable rules and useful field errors.</p>
+<p align="center">Validate JSON against the fields of your Go model and get a populated struct back.</p>
 
 <p align="center">
   <a href="https://pkg.go.dev/goforj.dev/validation"><img src="https://pkg.go.dev/badge/goforj.dev/validation.svg" alt="Go Reference"></a>
@@ -11,7 +11,7 @@
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
   <img src="https://img.shields.io/badge/go-1.24%2B-blue.svg" alt="Go 1.24 or newer">
   <!-- goforj:release-badges:start -->
-<a href="https://github.com/goforj/validation/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/version-v0.2.0-blue.svg" alt="Version v0.2.0"></a>
+<a href="https://github.com/goforj/validation/releases/latest"><img src="https://img.shields.io/github/v/release/goforj/validation?label=version" alt="Latest release"></a>
   <a href="https://github.com/goforj/validation/releases"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgoforj%2Fvalidation%2Frelease-badges%2Frelease.json&amp;query=%24.count&amp;label=releases&amp;color=blue" alt="Published GitHub release count"></a>
 <!-- goforj:release-badges:end -->
   <a href="https://app.codecov.io/gh/goforj/validation"><img src="docs/assets/coverage.svg" alt="Measured unit coverage"></a>
@@ -28,91 +28,97 @@
 </p>
 <!-- goforj:navigation:end -->
 
-Keep field names, values, and constraints together. Validate decoded requests, configuration, and domain values using ordinary Go code, with no runtime dependencies.
+<a id="bind-json-to-selected-model-fields"></a>
 
 ## Quick start
 
-Requires Go 1.24 or newer.
+Let authors set a post's title and body while the database assigns its ID. Install the library with Go 1.24 or newer.
 
 ```sh
 go get goforj.dev/validation
 ```
 
-Pass field names and values into typed chains, then validate them together:
+Import `goforj.dev/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
+
+```go
+// Post keeps the database-assigned ID alongside the author's title and body.
+type Post struct {
+	ID    int    `json:"id"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+var createPost = input.Define(func(p *Post, r *input.Rules) {
+	r.Field(&p.Title).NotBlank().MaxLen(200)
+	r.Field(&p.Body).NotBlank()
+})
+```
+
+Pass a request body to `Decode`. For `{"id":99,"title":"Field notes","body":"The first frost arrived."}`, the result is a fresh `*Post` you can pass to your repository.
+
+```go
+post, err := createPost.Decode(ctx, body)
+if err != nil {
+	return err
+}
+
+fmt.Printf("%s (ID %d)\n", post.Title, post.ID)
+// Field notes (ID 0)
+```
+
+The submitted `id` is ignored because the definition selects only `Title` and `Body`. A blank body returns a `*validation.Errors` with the code `not_blank` under the JSON field name `body`. [Run the complete example](examples/createpost/main.go).
+
+Selected fields are required by default. Use `.Optional()` to allow omission and a pointer field when you need to distinguish omission from a submitted zero value. Explicit JSON `null` returns a decoding error.
+
+In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the same definition. [Save a post with GoForj Web](https://goforj.dev/data/save-posts#save-the-title-and-body).
+
+<a id="validating-a-registration"></a>
+
+## Validate a registration
+
+Use the same definition when your caller already has a struct. Select both sides of a cross-field rule by their Go fields. Password confirmation uses the password on the current registration, and only business accounts need a company name.
+
+```go
+var registration = input.Define(func(u *Registration, r *input.Rules) {
+	r.Field(&u.Name).Required().MinLen(2).MaxLen(100)
+	r.Field(&u.Email).Required().IsEmail().Message("Enter a valid email address.")
+
+	r.Field(&u.Password).Required().MinLen(12)
+	r.Field(&u.PasswordConfirmation).Required().SameAs(&u.Password)
+
+	r.Field(&u.AccountType).OneOf("personal", "business")
+	r.Field(&u.Company).RequiredWhen(&u.AccountType, "business")
+
+	r.Field(&u.Age).Min(18)
+	r.Field(&u.Terms).Accepted()
+})
+```
+
+Pass the existing registration to `Validate`. The method reads its fields without modifying them.
+
+```go
+registrationErr := registration.Validate(context.Background(), &req)
+```
+
+A failed rule returns a `*validation.Errors`. For example, the `IsEmail` failure keeps the code `email` and uses the message supplied by `Message`. [Run the registration example](examples/quickstart/main.go).
+
+## Validate individual values
+
+For values that do not belong to one struct, pass named values to `validation.Validate`.
 
 ```go
 err := validation.Validate(
 	validation.String("name", "Ada").Required().Min(2),
 	validation.String("email", "ada@example.com").Required().IsEmail(),
 	validation.Number("age", 36).Min(18),
+	validation.Bool("terms", true).Accepted(),
 )
 
 fmt.Println(err)
 // <nil>
 ```
 
-## Validating a registration
-
-For a fuller request, add password confirmation, conditional requirements, and custom messages. The [complete program](examples/quickstart/main.go) includes the request model and sample input:
-
-```go
-registrationErr := validation.Validate(
-	// Identity and contact details.
-	validation.String("name", req.Name).Required().Min(2).Max(100),
-	validation.String("email", req.Email).Required().IsEmail().
-		Message("Enter a valid email address."),
-
-	// Password length and confirmation.
-	validation.String("password", req.Password).Required().Min(12),
-	validation.String("password_confirmation", req.PasswordConfirmation).
-		Required().Equal(req.Password),
-
-	// Business accounts must provide a company name.
-	validation.String("account_type", req.AccountType).In("personal", "business"),
-	validation.String("company", req.Company).
-		RequiredIf(req.AccountType == "business"),
-
-	// Eligibility and consent.
-	validation.Number("age", req.Age).Min(18),
-	validation.Bool("terms", req.Terms).Accepted(),
-)
-```
-
-This request contains invalid input. Inspect a field's message or iterate over the issue paths and stable codes:
-
-```go
-var failures *validation.Errors
-if errors.As(registrationErr, &failures) {
-	fmt.Println(failures.First("email"))
-	// Enter a valid email address.
-
-	for _, issue := range failures.Issues() {
-		fmt.Println(issue.Path, issue.Code)
-	}
-	// email email
-	// password_confirmation equal
-	// company required
-	// terms accepted
-}
-```
-
-For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 when the availability service returns an operational error.
-
-## Bind JSON to selected model fields
-
-Define the fields a client can supply once. Each decode builds a fresh model. The rules use the model's JSON tags for field names in error responses.
-
-```go
-var createPost = input.Define(func(p *Post, r *input.Rules) {
-    r.Field(&p.Title).NotBlank().MaxLen(200)
-    r.Field(&p.Body).NotBlank()
-    r.Field(&p.ReadingMinutes).Optional().Range(1, 120)
-})
-
-post, err := createPost.Decode(ctx, body)
-```
-
-Import `goforj.dev/validation/input`. Select direct, exported scalar fields. Omitted optional fields keep their zero value, explicit null fails, and undeclared keys are ignored. Use a pointer for an optional value when the model must preserve absence.
+For partial updates, the [JSON PATCH handler](examples/httppatch/main.go) validates only the fields a request supplies.
 
 ## How it works
 
@@ -127,12 +133,13 @@ See [validation contracts](docs/contracts.md) for presence, formats, paths, conf
 
 Run from the repository root with `go run ./examples/<name>`. Tests verify every program's output.
 
-[quickstart](examples/quickstart/main.go) · [formats](examples/formats/main.go) · [patch](examples/patch/main.go) · [nested](examples/nested/main.go) · [custom](examples/custom/main.go) · [context](examples/context/main.go) · [domain](examples/domain/main.go) · [errors](examples/errors/main.go) · [constraints](examples/constraints/main.go) · [advanced](examples/advanced/main.go) · [time](examples/time/main.go) · [presence](examples/presence/main.go) · [moreformats](examples/moreformats/main.go) · [policies](examples/policies/main.go) · [decimal](examples/decimal/main.go) · [currency](examples/currency/main.go)
+[createpost](examples/createpost/main.go) · [quickstart](examples/quickstart/main.go) · [formats](examples/formats/main.go) · [patch](examples/patch/main.go) · [nested](examples/nested/main.go) · [custom](examples/custom/main.go) · [context](examples/context/main.go) · [domain](examples/domain/main.go) · [errors](examples/errors/main.go) · [constraints](examples/constraints/main.go) · [advanced](examples/advanced/main.go) · [time](examples/time/main.go) · [presence](examples/presence/main.go) · [moreformats](examples/moreformats/main.go) · [policies](examples/policies/main.go) · [decimal](examples/decimal/main.go) · [currency](examples/currency/main.go)
 
 ## API index
 
 | Group | Functions |
 | ---: | :--- |
+| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |
 | **Values** | [String](#string) · [Number](#number) · [Bool](#bool) · [Validate](#validate) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) · [IsUUID](#isuuid) · [IsUUIDv4](#isuuidv4) · [IsUUIDv7](#isuuidv7) · [IsIP](#isip) · [IsIPv4](#isipv4) · [IsIPv6](#isipv6) · [IsJSON](#isjson) · [IsBase64](#isbase64) |
 | **Conditions** | [When](#when) |
@@ -172,33 +179,11 @@ err := validation.Validate(
 	validation.String("name", "Ada").Required().Min(2),
 	validation.String("email", "ada@example.com").Required().IsEmail(),
 	validation.Number("age", 36).Min(18),
+	validation.Bool("terms", true).Accepted(),
 )
 
 fmt.Println(err)
 // <nil>
-```
-
-```go
-registrationErr := validation.Validate(
-	// Identity and contact details.
-	validation.String("name", req.Name).Required().Min(2).Max(100),
-	validation.String("email", req.Email).Required().IsEmail().
-		Message("Enter a valid email address."),
-
-	// Password length and confirmation.
-	validation.String("password", req.Password).Required().Min(12),
-	validation.String("password_confirmation", req.PasswordConfirmation).
-		Required().Equal(req.Password),
-
-	// Business accounts must provide a company name.
-	validation.String("account_type", req.AccountType).In("personal", "business"),
-	validation.String("company", req.Company).
-		RequiredIf(req.AccountType == "business"),
-
-	// Eligibility and consent.
-	validation.Number("age", req.Age).Min(18),
-	validation.Bool("terms", req.Terms).Accepted(),
-)
 ```
 
 ```go
