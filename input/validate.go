@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // Validate checks an existing model without assigning any fields. Plain scalar values,

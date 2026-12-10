@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main applies format checks directly to fluent string chains.

@@ -11,7 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // profilePatch lets clients omit the email or explicitly clear it with null.

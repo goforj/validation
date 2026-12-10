@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // Delivery is a domain value with an application-specific scheduling policy.

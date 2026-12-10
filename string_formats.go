@@ -1,6 +1,6 @@
 package validation
 
-import "github.com/goforj/validation/internal/formats"
+import "goforj.dev/validation/internal/formats"
 
 // IsULID requires a case-insensitive 128-bit ULID.
 func (b StringField[T]) IsULID() StringField[T] { return b.format(formats.ULID) }

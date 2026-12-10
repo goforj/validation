@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // Item contains an order line's application-owned values.

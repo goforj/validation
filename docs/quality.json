@@ -1,5 +1,5 @@
 {
-  "source_sha256": "dad34c2551c20cf044f884fd61d7789e90b27b5c9a76aefb9808cd6cb128839d",
+  "source_sha256": "b9343b2e9cf7d3f811a98b506e84caec1deb10960d3193fa41e8b08423524b31",
   "go_version": "go1.27.0",
   "goos": "darwin",
   "goarch": "arm64",

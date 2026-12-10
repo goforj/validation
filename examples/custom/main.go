@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // snippet:custom_type

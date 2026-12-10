@@ -5,7 +5,7 @@
 <p align="center">Validate JSON against the fields of your Go model and get a populated struct back.</p>
 
 <p align="center">
-  <a href="https://pkg.go.dev/github.com/goforj/validation"><img src="https://pkg.go.dev/badge/github.com/goforj/validation.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/goforj.dev/validation"><img src="https://pkg.go.dev/badge/goforj.dev/validation.svg" alt="Go Reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/ci.yml"><img src="https://github.com/goforj/validation/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/goforj/validation/actions/workflows/security.yml"><img src="https://github.com/goforj/validation/actions/workflows/security.yml/badge.svg" alt="Security"></a>
@@ -35,10 +35,10 @@
 Let authors set a post's title and body while the database assigns its ID. Install the library with Go 1.24 or newer.
 
 ```sh
-go get github.com/goforj/validation
+go get goforj.dev/validation
 ```
 
-Import `github.com/goforj/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
+Import `goforj.dev/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
 
 ```go
 // Post keeps the database-assigned ID alongside the author's title and body.

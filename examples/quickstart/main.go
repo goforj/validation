@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/goforj/validation"
-	"github.com/goforj/validation/input"
+	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
 // Registration contains account input already decoded by the application.

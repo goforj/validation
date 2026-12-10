@@ -1,3 +1,3 @@
-module github.com/goforj/validation
+module goforj.dev/validation
 
 go 1.24.0

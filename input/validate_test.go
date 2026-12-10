@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/goforj/validation"
-	"github.com/goforj/validation/input"
+	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
 type signup struct {

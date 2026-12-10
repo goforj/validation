@@ -3,7 +3,7 @@ package validation
 import (
 	"context"
 
-	"github.com/goforj/validation/internal/violation"
+	"goforj.dev/validation/internal/violation"
 )
 
 // compositeRule owns its rule list while borrowing each rule's configuration.

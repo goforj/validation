@@ -7,7 +7,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/goforj/validation/input"
+	"goforj.dev/validation/input"
 )
 
 // snippet:post_fields

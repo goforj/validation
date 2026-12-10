@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/goforj/validation"
+	"goforj.dev/validation"
 )
 
 // main checks common identifiers, network values, and explicit character policies.

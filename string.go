@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/goforj/validation/internal/formats"
+	"goforj.dev/validation/internal/formats"
 )
 
 // StringField is an immutable fluent chain for string values.
