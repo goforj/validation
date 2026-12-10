@@ -1,41 +1,45 @@
+// Package main validates the destination for webhook deliveries.
 package main
 
 import (
+	"context"
 	"fmt"
+	"strings"
 
-	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
-// main applies format checks directly to fluent string chains.
-func main() {
-	// snippet:formats
-	uuidV4 := "550e8400-e29b-41d4-a716-446655440000"
-	uuidV7 := "0190bde7-5ad0-7000-8000-000000000001"
-
-	err := validation.Validate(
-		// Contact details.
-		validation.String("email", "ada@example.com").IsEmail(),
-		validation.String("site", "https://goforj.dev").IsURL(),
-
-		// Request and trace identifiers.
-		validation.String("id", uuidV4).IsUUID(),
-		validation.String("trace_id", uuidV4).IsUUIDv4(),
-		validation.String("request_id", uuidV7).IsUUIDv7(),
-
-		// IP addresses.
-		validation.String("host", "::1").IsIP(),
-		validation.String("ip", "192.0.2.1").IsIPv4(),
-		validation.String("ipv6", "2001:db8::1").IsIPv6(),
-
-		// Structured and encoded values.
-		validation.String("metadata", `{"source":"web"}`).IsJSON(),
-		validation.String("cursor", "YWJj").IsBase64(),
-	)
-
-	fmt.Println(err)
-	// <nil>
-	// endsnippet:formats
-
-	// Output:
-	// <nil>
+// Webhook holds a delivery URL and its owner contact.
+type Webhook struct {
+	URL        string `json:"url"`
+	OwnerEmail string `json:"owner_email"`
 }
+
+// snippet:formats
+var webhook = input.Define(func(w *Webhook, r *input.Rules) {
+	r.Field(&w.URL).IsURL()
+	r.Field(&w.OwnerEmail).IsEmail()
+})
+
+// endsnippet:formats
+
+// main decodes the request and prints the outcome.
+func main() {
+	for _, body := range []string{
+		`{"url":"https://example.com/events","owner_email":"ada@example.com"}`,
+		`{"url":"https://example.com/events","owner_email":"ada"}`,
+	} {
+		request, err := webhook.Decode(context.Background(), strings.NewReader(body))
+		if err != nil {
+			fmt.Println(err)
+			// The owner_email field must be a valid email address.
+			continue
+		}
+		fmt.Println(request.URL)
+		// https://example.com/events
+	}
+}
+
+// Output:
+// https://example.com/events
+// The owner_email field must be a valid email address.

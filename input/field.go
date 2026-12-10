@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"time"
 
 	"goforj.dev/validation"
 )
@@ -26,7 +27,7 @@ type fieldCheck struct {
 	message string
 }
 
-// presenceRule distinguishes unconditional text requirements from conditions on another field.
+// presenceRule distinguishes unconditional value requirements from conditions on another field.
 type presenceRule struct {
 	when    func([]reflect.Value) bool
 	message string
@@ -38,12 +39,12 @@ func (f *Field) Optional() *Field {
 	return f
 }
 
-// Required rejects an empty string. Use Optional to allow omission while checking supplied text.
+// Required rejects an empty string or zero time. Optional still allows an absent field.
 func (f *Field) Required() *Field {
 	return f.requirePresence("Required", nil)
 }
 
-// RequiredWhen requires nonempty text when the selected text field equals expected.
+// RequiredWhen requires nonempty text or a nonzero time when the selected text field equals expected.
 // Otherwise the field may be omitted. The referenced field may be declared later.
 func (f *Field) RequiredWhen(other any, expected string) *Field {
 	index := f.owner.textReference(other)
@@ -55,7 +56,9 @@ func (f *Field) RequiredWhen(other any, expected string) *Field {
 
 // requirePresence prevents a later declaration from silently replacing a presence condition.
 func (f *Field) requirePresence(rule string, when func([]reflect.Value) bool) *Field {
-	f.requireText(rule)
+	if f.kind != reflect.String && f.kind != reflect.Struct {
+		panic("input: " + f.name + ": " + rule + " requires text or time.Time")
+	}
 	if f.presence != nil {
 		panic(fmt.Sprintf("input: %s: declare only one of Required and RequiredWhen", f.name))
 	}
@@ -124,14 +127,15 @@ func (f *Field) MaxLen(max int) *Field {
 
 // IsEmail requires a valid email address using the root package's email rule.
 func (f *Field) IsEmail() *Field {
-	f.requireText("IsEmail")
-	return appendCheck(f, func(name string, v reflect.Value, _ []reflect.Value) validation.StringField[string] {
-		return validation.String(name, v.String()).IsEmail()
-	})
+	return f.textRule("IsEmail", validation.StringField[string].IsEmail)
 }
 
-// SameAs requires text equal to the current value of another selected text field.
+// SameAs compares text or time with another selected field. A time field
+// also accepts a fixed time.Time and compares instants across time zones.
 func (f *Field) SameAs(other any) *Field {
+	if f.kind == reflect.Struct {
+		return f.timeBound("equal", "must match the expected time", other, time.Time.Equal)
+	}
 	f.requireText("SameAs")
 	index := f.owner.textReference(other)
 	return appendCheck(f, func(name string, v reflect.Value, values []reflect.Value) validation.BoolField[bool] {
@@ -157,6 +161,17 @@ func (f *Field) Min(min int64) *Field {
 	f.requireSigned("Min")
 	return appendCheck(f, func(name string, v reflect.Value, _ []reflect.Value) validation.NumberField[int64] {
 		return validation.Number(name, v.Int()).Min(min)
+	})
+}
+
+// MultipleOf requires a signed integer divisible by divisor.
+func (f *Field) MultipleOf(divisor int64) *Field {
+	f.requireSigned("MultipleOf")
+	if divisor == 0 {
+		panic("input: MultipleOf requires a nonzero divisor")
+	}
+	return appendCheck(f, func(name string, v reflect.Value, _ []reflect.Value) validation.NumberField[int64] {
+		return validation.Number(name, v.Int()).MultipleOf(divisor)
 	})
 }
 

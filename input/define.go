@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"time"
 )
 
 // Validator holds an immutable field definition shared by Validate and Decode.
@@ -48,6 +49,7 @@ func Define[T any](declare func(*T, *Rules)) *Validator[T] {
 }
 
 // Field selects a direct exported scalar field by its address on the declaration model.
+// Supported fields include time.Time and pointers to supported types.
 // Its JSON key comes from the json tag or the Go field name.
 func (r *Rules) Field(pointer any) *Field {
 	i := r.fieldIndex(pointer)
@@ -87,9 +89,14 @@ func (r *Rules) fieldIndex(pointer any) int {
 
 // textReference records a dependency for verification after all writable fields are known.
 func (r *Rules) textReference(pointer any) int {
+	return r.reference(pointer, reflect.String)
+}
+
+// reference resolves a peer on the declaration model, including forward references.
+func (r *Rules) reference(pointer any, kind reflect.Kind) int {
 	index := r.fieldIndex(pointer)
-	if scalarKind(r.model.Type().Field(index).Type) != reflect.String {
-		panic("input: cross-field text rules require a text field")
+	if scalarKind(r.model.Type().Field(index).Type) != kind {
+		panic("input: cross-field rule requires a peer of the same kind")
 	}
 	r.references = append(r.references, index)
 	return index
@@ -99,6 +106,9 @@ func (r *Rules) textReference(pointer any) int {
 func scalarKind(t reflect.Type) reflect.Kind {
 	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
+	}
+	if t == reflect.TypeFor[time.Time]() {
+		return reflect.Struct
 	}
 	switch t.Kind() {
 	case reflect.String, reflect.Bool, reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,

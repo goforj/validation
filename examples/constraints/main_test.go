@@ -1,15 +1,18 @@
 package main
 
 import (
+	"context"
 	"errors"
-	"regexp/syntax"
 	"testing"
+
+	"goforj.dev/validation"
 )
 
-// TestInvalidPattern reports authoring errors instead of panicking during construction.
-func TestInvalidPattern(t *testing.T) {
-	var invalid *syntax.Error
-	if err := validateConstraints("["); !errors.As(err, &invalid) {
-		t.Fatalf("expected a pattern error, got %v", err)
+// TestCatalogItem checks that an invalid product code identifies the writable SKU field.
+func TestCatalogItem(t *testing.T) {
+	var failures *validation.Errors
+	err := catalogItem.Validate(context.Background(), &Item{SKU: "27", ReorderAt: 1})
+	if !errors.As(err, &failures) || failures.FieldCodes()["sku"] != "match" {
+		t.Fatal(err)
 	}
 }

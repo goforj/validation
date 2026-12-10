@@ -13,6 +13,8 @@
 
 Selected fields must be present by default. On text, `Required()` also rejects an empty string. `Optional().Required()` allows omission and rejects a supplied empty string. `RequiredWhen(&u.AccountType, "business")` requires a present, nonempty string for business accounts and allows omission for other accounts. `SameAs` compares text with a present peer field. `Message` changes the preceding rule's message and keeps its code.
 
+Select `time.Time` or `*time.Time` fields to accept RFC 3339 timestamps in JSON. `Required()` rejects the zero instant. `Before` and `After` accept a fixed instant or the address of another selected time field. `AtOrBefore` and `AtOrAfter` include the bound. `SameAs` checks exact equality. All five compare instants across time zones. A missing comparison field fails the rule. For a date-only string use `r.Field(&m.Date).IsDate(time.DateOnly)`.
+
 For nullable database fields, `Decode` writes the scalar through `SetValid`. To validate an existing model, its nullable type must also implement `database/sql/driver.Valuer`. Errors reading the value are returned to the caller.
 
 ## Values and presence

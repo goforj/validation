@@ -23,21 +23,20 @@ type section struct {
 
 // sections curates consumer operations rather than enumerating implementation plumbing.
 var sections = []section{
-	{"Values", []string{"String", "Number", "Bool", "Validate"}, "quickstart", []string{"quickstart", "quickstart_errors"}, ""},
-	{"Formats", []string{"IsEmail", "IsURL", "IsUUID", "IsUUIDv4", "IsUUIDv7", "IsIP", "IsIPv4", "IsIPv6", "IsJSON", "IsBase64"}, "formats", []string{"formats"}, ""},
+	{"Values", []string{"String", "Validate"}, "quickstart", []string{"quickstart"}, ""},
+	{"Formats", []string{"IsEmail", "IsURL"}, "formats", []string{"formats"}, ""},
 	{"Conditions", []string{"When"}, "patch", []string{"patch"}, ""},
 	{"Collections", []string{"Group", "Slice", "Each"}, "nested", []string{"nested"}, ""},
 	{"Custom rules", []string{"Using", "Invalid"}, "custom", []string{"custom_type", "custom"}, ""},
 	{"Context", []string{"ValidateContext", "Check"}, "context", []string{"context"}, ""},
 	{"Domain values", []string{"Value", "RuleFunc", "ContextRuleFunc"}, "domain", []string{"domain"}, ""},
 	{"Errors", []string{"Label", "Message", "First", "Messages", "Issues"}, "errors", []string{"errors"}, ""},
-	{"Constraints", []string{"Required", "RequiredIf", "NotBlank", "Min", "Max", "In", "Equal", "Match", "Accepted"}, "constraints", []string{"constraints"}, "StringField.Required"},
-	{"Text constraints", []string{"Len", "Contains", "NotContains", "StartsWith", "EndsWith", "NotEqual", "NotIn"}, "advanced", []string{"text"}, ""},
-	{"Numeric constraints", []string{"Between", "GreaterThan", "LessThan", "MultipleOf"}, "advanced", []string{"numbers"}, ""},
+	{"Catalog items", []string{"Match", "Min"}, "constraints", []string{"constraints"}, "StringField.Match"},
+	{"Print jobs", []string{"StartsWith", "MultipleOf"}, "advanced", []string{"print_run"}, "StringField.StartsWith"},
 	{"Collection constraints", []string{"Map", "Unique", "UniqueBy", "HasKey", "OnlyKeys"}, "advanced", []string{"label_rule", "collection_rules"}, ""},
-	{"Dates and times", []string{"Time", "Before", "After", "IsDate", "IsDateIn"}, "time", []string{"time"}, ""},
+	{"Dates and times", []string{"After"}, "time", []string{"time"}, ""},
 	{"Optional inputs", []string{"Presence", "StringInput", "Nullable", "Optional", "Provided", "Null", "IsPresent", "IsNull", "Get"}, "presence", []string{"presence_rule", "presence", "presence_values", "optional"}, ""},
-	{"More formats", []string{"IsULID", "IsHostname", "IsCIDR", "IsMAC", "IsE164", "IsBase64URL", "IsAlpha", "IsAlphanumeric", "IsDigits", "IsASCII", "IsLowercase", "IsUppercase", "IsUTF8"}, "moreformats", []string{"moreformats"}, ""},
+	{"Device enrollment", []string{"IsULID", "IsHostname", "IsMAC"}, "moreformats", []string{"moreformats"}, ""},
 	{"Composition", []string{"Any", "All", "Not"}, "policies", []string{"composition_rules", "composition"}, ""},
 	{"Evaluation policy", []string{"New", "CollectAll", "StopOnFirstError", "FormatMessages"}, "policies", []string{"policies"}, ""},
 	{"Exact decimals", []string{"Decimal", "MaxScale"}, "decimal", []string{"decimal"}, ""},
@@ -57,43 +56,48 @@ func generate(root string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(root, "README.md"), []byte(output), 0644)
+	if err := os.WriteFile(filepath.Join(root, "README.md"), []byte(output.readme), 0644); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(root, "docs", "api.md"), []byte(output.reference), 0644)
 }
 
+// manual keeps the task guide and the longer rule reference in separate documents.
+type manual struct{ readme, reference string }
+
 // render builds README sections from checked GoDoc symbols and executable sources.
-func render(root string, entries []section) (string, error) {
+func render(root string, entries []section) (manual, error) {
 	symbols, err := readSymbols(root)
 	if err != nil {
-		return "", err
+		return manual{}, err
 	}
 	template, err := os.ReadFile(filepath.Join(root, "docs", "README.tmpl"))
 	if err != nil {
-		return "", err
+		return manual{}, err
 	}
 	var index, examples strings.Builder
-	sources := []string{"[createpost](examples/createpost/main.go)"}
+	sources := []string{"[createpost](../examples/createpost/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
-	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |\n")
+	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |\n")
 	lastGroup := ""
 	seen := make(map[string]bool)
 	programs := make(map[string]bool)
-	quickstart := ""
 	for _, entry := range entries {
 		path := "examples/" + entry.program + "/main.go"
 		source, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(path)))
 		if err != nil {
-			return "", err
+			return manual{}, err
 		}
 		var blocks []string
 		demonstrated := make(map[string]bool)
 		for _, id := range entry.snippets {
 			snippet, err := extract(string(source), id)
 			if err != nil {
-				return "", fmt.Errorf("%s: %w", path, err)
+				return manual{}, fmt.Errorf("%s: %w", path, err)
 			}
 			names, err := calls(snippet)
 			if err != nil {
-				return "", err
+				return manual{}, err
 			}
 			for name := range names {
 				demonstrated[name] = true
@@ -107,14 +111,14 @@ func render(root string, entries []section) (string, error) {
 		var links []string
 		for _, api := range entry.apis {
 			if symbols[api] == "" {
-				return "", fmt.Errorf("missing GoDoc API %s", api)
+				return manual{}, fmt.Errorf("missing GoDoc API %s", api)
 			}
 			if !demonstrated[api] {
-				return "", fmt.Errorf("snippet does not demonstrate %s", api)
+				return manual{}, fmt.Errorf("snippet does not demonstrate %s", api)
 			}
 			anchor := strings.ToLower(strings.ReplaceAll(api, ".", "-"))
 			if seen[anchor] {
-				return "", fmt.Errorf("duplicate API anchor %s", anchor)
+				return manual{}, fmt.Errorf("duplicate API anchor %s", anchor)
 			}
 			seen[anchor] = true
 			links = append(links, "["+api+"](#"+anchor+")")
@@ -126,7 +130,7 @@ func render(root string, entries []section) (string, error) {
 			description = entry.apis[0]
 		}
 		if symbols[description] == "" {
-			return "", fmt.Errorf("missing GoDoc description %s", description)
+			return manual{}, fmt.Errorf("missing GoDoc description %s", description)
 		}
 		fmt.Fprintf(&examples, "### %s\n\n%s\n\n", strings.Join(entry.apis, " · "), strings.TrimSpace(symbols[description]))
 		for _, block := range blocks {
@@ -136,45 +140,41 @@ func render(root string, entries []section) (string, error) {
 			examples.WriteString("See the [complete currency selector list](#currency-selectors).\n\n")
 		}
 		if !programs[entry.program] {
-			sources = append(sources, fmt.Sprintf("[%s](%s)", entry.program, path))
+			sources = append(sources, fmt.Sprintf("[%s](../%s)", entry.program, path))
 			programs[entry.program] = true
-		}
-		if entry.program == "quickstart" {
-			quickstart = blocks[0]
 		}
 	}
 	currencies, err := currencySelectors(symbols)
 	if err != nil {
-		return "", err
+		return manual{}, err
 	}
-	replacements := []struct{ key, value string }{
-		{"{{QUICKSTART}}", quickstart},
-		{"{{INDEX}}", index.String()},
-		{"{{EXAMPLES}}", examples.String()}, {"{{SOURCES}}", strings.Join(sources, " · ") + "\n"},
-		{"{{CURRENCIES}}", currencies},
-	}
+	var replacements []struct{ key, value string }
 	for _, snippet := range []struct{ program, id string }{
 		{"createpost", "post_fields"}, {"createpost", "post_decode"},
 		{"quickstart", "registration"}, {"quickstart", "validate_registration"},
+		{"time", "time"}, {"moreformats", "moreformats"},
 	} {
 		source, err := os.ReadFile(filepath.Join(root, "examples", snippet.program, "main.go"))
 		if err != nil {
-			return "", err
+			return manual{}, err
 		}
 		block, err := extract(string(source), snippet.id)
 		if err != nil {
-			return "", err
+			return manual{}, err
 		}
 		replacements = append(replacements, struct{ key, value string }{"{{" + strings.ToUpper(snippet.id) + "}}", block})
 	}
 	output := string(template)
 	for _, replacement := range replacements {
 		if strings.Count(output, replacement.key) != 1 {
-			return "", fmt.Errorf("template requires one %s marker", replacement.key)
+			return manual{}, fmt.Errorf("template requires one %s marker", replacement.key)
 		}
 		output = strings.Replace(output, replacement.key, replacement.value, 1)
 	}
-	return output, nil
+	reference := "# Validation API examples\n\n[Model validation guide](../README.md) · [All field methods](https://pkg.go.dev/goforj.dev/validation/input#Field) · [Package reference](https://pkg.go.dev/goforj.dev/validation)\n\n" +
+		index.String() + "\n## Runnable programs\n\n" + strings.Join(sources, " · ") + "\n\n" + examples.String() +
+		"<a id=\"currency-selectors\"></a>\n\n## Currency selectors\n\n" + currencies
+	return manual{readme: output, reference: reference}, nil
 }
 
 // readSymbols keeps public descriptions owned by GoDoc in their implementation files.

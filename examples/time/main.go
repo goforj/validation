@@ -1,37 +1,46 @@
+// Package main validates the start and end of a booking.
 package main
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"time"
 
-	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
-// main validates a booking window and its submitted calendar date.
+// Booking holds the start and end of a reservation.
+type Booking struct {
+	StartsAt time.Time `json:"starts_at"`
+	EndsAt   time.Time `json:"ends_at"`
+}
+
+// snippet:time
+var booking = input.Define(func(b *Booking, r *input.Rules) {
+	r.Field(&b.StartsAt).Required()
+	r.Field(&b.EndsAt).Required().After(&b.StartsAt)
+})
+
+// endsnippet:time
+
+// main decodes the request and prints the outcome.
 func main() {
-	// snippet:time
-	starts := time.Date(2026, 11, 10, 10, 0, 0, 0, time.UTC)
-	ends := starts.Add(2 * time.Hour)
-
-	err := validation.Validate(
-		validation.Time("starts_at", starts).
-			Required().
-			Before(ends).
-			Min(starts).
-			Max(ends).
-			Equal(starts),
-
-		validation.Time("ends_at", ends).After(starts),
-
-		validation.String("date", "2026-11-10").IsDate(time.DateOnly),
-		validation.String("local_time", "2026-11-10 10:00").
-			IsDateIn("2006-01-02 15:04", time.UTC),
-	)
-
-	fmt.Println(err)
-	// <nil>
-	// endsnippet:time
+	for _, body := range []string{
+		`{"starts_at":"2026-11-10T10:00:00Z","ends_at":"2026-11-10T12:00:00Z"}`,
+		`{"starts_at":"2026-11-10T10:00:00Z","ends_at":"2026-11-10T09:00:00Z"}`,
+	} {
+		request, err := booking.Decode(context.Background(), strings.NewReader(body))
+		if err != nil {
+			fmt.Println(err)
+			// The ends_at field must be after the specified time.
+			continue
+		}
+		fmt.Println(request.EndsAt.Sub(request.StartsAt))
+		// 2h0m0s
+	}
 }
 
 // Output:
-// <nil>
+// 2h0m0s
+// The ends_at field must be after the specified time.

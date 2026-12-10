@@ -1,53 +1,39 @@
 package main
 
 import (
+	"context"
 	"fmt"
 
 	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
 // Product is a catalog item whose identifier must be unique within an order.
 type Product struct{ ID int }
 
-// main demonstrates distinct text, number, and collection constraints.
-func main() {
-	textConstraints()
-	numberConstraints()
-	collectionConstraints()
+// PrintRun specifies the press and number of labels on a roll.
+type PrintRun struct {
+	Press  string `json:"press"`
+	Labels int    `json:"labels"`
+}
 
+// snippet:print_run
+var printRun = input.Define(func(job *PrintRun, r *input.Rules) {
+	r.Field(&job.Press).StartsWith("press-")
+	r.Field(&job.Labels).Range(100, 10000).MultipleOf(100)
+})
+
+// endsnippet:print_run
+
+// main validates a print job and its product metadata.
+func main() {
+	job := PrintRun{Press: "press-north", Labels: 300}
+	fmt.Println(printRun.Validate(context.Background(), &job))
+	// <nil>
+	collectionConstraints()
 	// Output:
 	// <nil>
 	// <nil>
-	// <nil>
-}
-
-// textConstraints validates a product code and a restricted username.
-func textConstraints() {
-	// snippet:text
-	err := validation.Validate(
-		validation.String("sku", "BOOK-42").
-			Len(7).Contains("-").NotContains(" ").
-			StartsWith("BOOK").EndsWith("42"),
-
-		validation.String("username", "ada").NotEqual("root").NotIn("admin", "system"),
-	)
-
-	fmt.Println(err)
-	// <nil>
-	// endsnippet:text
-}
-
-// numberConstraints applies exclusive bounds and an exact divisibility requirement.
-func numberConstraints() {
-	// snippet:numbers
-	err := validation.Validate(
-		validation.Number("interval_seconds", 60).Between(5, 86400),
-		validation.Number("quantity", 12).GreaterThan(0).LessThan(100).MultipleOf(3),
-	)
-
-	fmt.Println(err)
-	// <nil>
-	// endsnippet:numbers
 }
 
 // collectionConstraints validates distinct identifiers and permitted map keys.
