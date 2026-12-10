@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -15,63 +14,42 @@ func main() {
 	policies()
 }
 
-// composition builds reusable alternatives before attaching them to application values.
+// snippet:composition_rules
+// prefix accepts codes from one order namespace.
+func prefix(text string) validation.Rule[string] {
+	return validation.RuleFunc[string](func(code string) error {
+		if strings.HasPrefix(code, text) {
+			return nil
+		}
+		return validation.Invalid("prefix", "Unexpected order prefix.")
+	})
+}
+
+// endsnippet:composition_rules
+
+// composition accepts purchase orders and invoices, excluding test purchases.
 func composition() {
-	// snippet:composition_rules
-	startsA := validation.RuleFunc[string](
-		func(value string) error {
-			if strings.HasPrefix(value, "A") {
-				return nil
-			}
-			return validation.Invalid("starts_a", "Must start with A")
-		},
-	)
-
-	endsZ := validation.ContextRuleFunc[string](
-		func(_ context.Context, value string) error {
-			if strings.HasSuffix(value, "Z") {
-				return nil
-			}
-			return validation.Invalid("ends_z", "Must end with Z")
-		},
-	)
-
-	allowedCode := validation.All(
-		validation.Any[string](startsA, endsZ),
-		validation.Not[string](endsZ),
-	)
-	// endsnippet:composition_rules
-
 	// snippet:composition
-	err := validation.Validate(
-		validation.String("code", "ABC").Using(allowedCode),
+	orderCode := validation.All(
+		validation.Any(prefix("PO-"), prefix("INV-")),
+		validation.Not(prefix("PO-TEST-")),
 	)
-
-	fmt.Println(err)
+	fmt.Println(orderCode.Validate("INV-42"))
 	// <nil>
-
-	err = validation.Validate(
-		validation.String("code", "XYZ").
-			Using(validation.Any[string](startsA, endsZ)),
-	)
-
-	fmt.Println(err)
-	// <nil>
+	fmt.Println(orderCode.Validate("PO-TEST-42"))
+	// must not satisfy the excluded rule
 	// endsnippet:composition
 }
 
 // policies changes error collection and presentation without rebuilding field rules.
 func policies() {
 	// snippet:policies
-	validator := validation.New().
-		CollectAll().
-		FormatMessages(func(issue validation.Issue) string {
-			return issue.Path + ": " + issue.Code
-		})
+	validator := validation.New().CollectAll().FormatMessages(func(issue validation.Issue) string {
+		return issue.Path + ": " + issue.Code
+	})
 
-	err := validator.Validate(
-		validation.String("name", "a").Min(3).Contains("z"),
-	)
+	name := validation.String("name", "a").Min(3).Contains("z")
+	err := validator.Validate(name)
 
 	var failures *validation.Errors
 	if errors.As(err, &failures) {
@@ -79,21 +57,15 @@ func policies() {
 		// [name: min name: contains]
 	}
 
-	first := validator.StopOnFirstError()
-
-	err = first.ValidateContext(
-		context.Background(),
-		validation.String("name", "").Required(),
-		validation.Number("age", 0).Min(18),
-	)
+	err = validator.StopOnFirstError().Validate(name, validation.Number("age", 0).Min(18))
 
 	fmt.Println(err)
-	// name: required
+	// name: min
 	// endsnippet:policies
 }
 
 // Output:
 // <nil>
-// <nil>
+// must not satisfy the excluded rule
 // [name: min name: contains]
-// name: required
+// name: min

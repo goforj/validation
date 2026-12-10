@@ -77,12 +77,12 @@ Inspect the failure message for a field or use the stable codes in an API respon
 
 ## Validate a PATCH request
 
-A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction. The availability check runs only for a supplied, well-formed address.
+A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
 
 ```go
 {{HTTP_PATCH}}```
 
-The [complete HTTP handler](examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
+The [availability check](#check) runs only for a supplied, well-formed address. The [complete HTTP handler](examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
 
 ## How it works
 

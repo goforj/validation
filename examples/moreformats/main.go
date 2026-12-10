@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"goforj.dev/validation/input"
 )
@@ -59,40 +58,35 @@ var activation = input.Define(func(m *Activation, r *input.Rules) {
 
 // endsnippet:activation
 
-// main decodes the request and prints the outcome.
+// main checks a valid device and prints the error for a malformed field.
 func main() {
-	for _, body := range []string{
-		`{"id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","host":"printer.example.com","mac":"00:11:22:33:44:55"}`,
-		`{"id":"01ARZ3NDEKTSV4RRFFQ69G5FAV","host":"printer.example.com","mac":"123"}`,
-	} {
-		request, err := enroll.Decode(context.Background(), strings.NewReader(body))
-		if err != nil {
-			fmt.Println(err)
-			// The mac field must be a valid MAC address.
-			continue
-		}
-		fmt.Println(request.Host)
-		// printer.example.com
-	}
-	sampleNetwork := Network{
+	ctx := context.Background()
+	device := Device{ID: "01ARZ3NDEKTSV4RRFFQ69G5FAV", Host: "printer.example.com", MAC: "00:11:22:33:44:55"}
+	fmt.Println(enroll.Validate(ctx, &device))
+	// <nil>
+	device.MAC = "123"
+	fmt.Println(enroll.Validate(ctx, &device))
+	// The mac field must be a valid MAC address.
+
+	iface := Network{
 		Subnet:  "192.0.2.0/24",
 		Gateway: "192.0.2.1",
 		IPv4:    "192.0.2.2",
 		IPv6:    "2001:db8::2",
 	}
-	fmt.Println(network.Validate(context.Background(), &sampleNetwork))
+	fmt.Println(network.Validate(ctx, &iface))
 	// <nil>
-	sampleActivation := Activation{
+	code := Activation{
 		Phone: "+14155552671",
 		Token: "__8",
 		PIN:   "012345",
 	}
-	fmt.Println(activation.Validate(context.Background(), &sampleActivation))
+	fmt.Println(activation.Validate(ctx, &code))
 	// <nil>
 }
 
 // Output:
-// printer.example.com
+// <nil>
 // The mac field must be a valid MAC address.
 // <nil>
 // <nil>

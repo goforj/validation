@@ -41,9 +41,9 @@ var registration = input.Define(func(u *Registration, r *input.Rules) {
 // main demonstrates grouped registration rules and useful errors for invalid input.
 func main() {
 	// snippet:quickstart
-	err := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
+	regionErr := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
 
-	fmt.Println(err)
+	fmt.Println(regionErr)
 	// <nil>
 	// endsnippet:quickstart
 
@@ -53,18 +53,16 @@ func main() {
 		Password:             "long-enough-password",
 		PasswordConfirmation: "a-different-password",
 		AccountType:          "business",
-		Company:              "",
 		Age:                  36,
-		Terms:                false,
 	}
 
 	// snippet:validate_registration
-	registrationErr := registration.Validate(context.Background(), &req)
+	err := registration.Validate(context.Background(), &req)
 	// endsnippet:validate_registration
 
 	// snippet:quickstart_errors
 	var failures *validation.Errors
-	if errors.As(registrationErr, &failures) {
+	if errors.As(err, &failures) {
 		fmt.Println(failures.First("email"))
 		// Enter a valid email address.
 

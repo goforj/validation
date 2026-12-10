@@ -1,36 +1,36 @@
+// Package main validates a change to a profile's email address.
 package main
 
 import (
+	"context"
 	"fmt"
 
-	"goforj.dev/validation"
+	"goforj.dev/validation/input"
 )
 
-// ProfilePatch uses nil to represent an omitted email address.
+// ProfilePatch records whether the caller supplied an email address.
 type ProfilePatch struct {
-	Email *string
+	Email *string `json:"email"`
 }
 
-// Validate checks only fields supplied by the application decoder.
-func (req ProfilePatch) Validate() error {
-	// snippet:patch
-	return validation.Validate(
-		validation.When(req.Email != nil, func() validation.Field {
-			return validation.String("email", *req.Email).Required().IsEmail()
-		}),
-	)
-	// endsnippet:patch
-}
+// snippet:patch
+var profile = input.Define(func(p *ProfilePatch, r *input.Rules) {
+	r.Field(&p.Email).Optional().IsEmail()
+})
 
-// main demonstrates both omitted and supplied values using the same validation method.
+// endsnippet:patch
+
+// main checks an omitted address and a supplied invalid address.
 func main() {
-	fmt.Println((ProfilePatch{}).Validate())
-	// <nil>
-	email := "ada@example.com"
-	fmt.Println((ProfilePatch{Email: &email}).Validate())
+	ctx := context.Background()
+	fmt.Println(profile.Validate(ctx, &ProfilePatch{}))
 	// <nil>
 
-	// Output:
-	// <nil>
-	// <nil>
+	email := "ada"
+	fmt.Println(profile.Validate(ctx, &ProfilePatch{Email: &email}))
+	// The email field must be a valid email address.
 }
+
+// Output:
+// <nil>
+// The email field must be a valid email address.

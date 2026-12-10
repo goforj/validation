@@ -9,14 +9,12 @@ import (
 
 // snippet:custom_type
 // AllowedDomain requires the configured company domain.
-type AllowedDomain struct {
-	Domain string
-}
+type AllowedDomain string
 
 // Validate rejects addresses outside the company.
 func (r AllowedDomain) Validate(value string) error {
 	_, domain, ok := strings.Cut(value, "@")
-	if !ok || !strings.EqualFold(domain, r.Domain) {
+	if !ok || !strings.EqualFold(domain, string(r)) {
 		return validation.Invalid("email_domain", "Use your company email address.")
 	}
 	return nil
@@ -28,24 +26,16 @@ func (r AllowedDomain) Validate(value string) error {
 func main() {
 	// snippet:custom
 	err := validation.Validate(
-		validation.String("email", "ada@other.example").
-			Required().
-			IsEmail().
-			Using(AllowedDomain{Domain: "goforj.dev"}),
+		validation.String("email", "ada@other.example").IsEmail().Using(AllowedDomain("goforj.dev")),
 	)
 
 	fmt.Println(err)
 	// Use your company email address.
 	// endsnippet:custom
-	// snippet:invalid
-	fmt.Println(validation.Invalid("email_domain", "Use your company email address."))
-	// Use your company email address.
-	// endsnippet:invalid
-	fmt.Println((AllowedDomain{Domain: "goforj.dev"}).Validate("ada@goforj.dev"))
+	fmt.Println(AllowedDomain("goforj.dev").Validate("ada@goforj.dev"))
 	// <nil>
 
 	// Output:
-	// Use your company email address.
 	// Use your company email address.
 	// <nil>
 }

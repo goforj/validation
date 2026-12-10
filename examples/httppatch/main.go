@@ -20,12 +20,16 @@ type profilePatch struct {
 	Email validation.Input[string] `json:"email"`
 }
 
+// endsnippet:http_patch
+
+// snippet:availability
 // validate runs the application's availability check only for well-formed addresses.
 func (p profilePatch) validate(ctx context.Context, available func(context.Context, string) error) error {
-	return validation.ValidateContext(ctx, validation.StringInput("email", p.Email).Nullable().IsEmail().Check(available))
+	email := validation.StringInput("email", p.Email).Nullable().IsEmail().Check(available)
+	return validation.ValidateContext(ctx, email)
 }
 
-// endsnippet:http_patch
+// endsnippet:availability
 
 // updateProfile keeps malformed requests, invalid fields, and service failures distinct.
 func updateProfile(available func(context.Context, string) error) http.HandlerFunc {

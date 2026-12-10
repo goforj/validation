@@ -43,30 +43,31 @@ func main() {
 // settings checks scalar values supplied by deployment configuration.
 func settings() {
 	// snippet:thresholds
-	sampleRate, batchSize := 0.25, 32
 	err := validation.Validate(
-		validation.Number("sample_rate", sampleRate).GreaterThan(0).LessThan(1),
-		validation.Number("batch_size", batchSize).Between(1, 256),
+		validation.Number("sample_rate", 0.25).GreaterThan(0).LessThan(1),
+		validation.Number("batch_size", 32).Between(1, 256),
 	)
 	fmt.Println(err)
 	// <nil>
 	// endsnippet:thresholds
 
 	// snippet:release_channel
-	channel, defaultChannel, confirmation := "canary", "stable", "canary"
+	channel := "canary"
 	channelErr := validation.Validate(
-		validation.String("channel", channel).NotEqual(defaultChannel).NotIn("disabled", "retired"),
-		validation.String("confirmation", confirmation).Equal(channel),
+		validation.String("channel", channel).NotEqual("stable").NotIn("disabled", "retired"),
+		validation.String("confirmation", "canary").Equal(channel),
 	)
 	fmt.Println(channelErr)
 	// <nil>
 	// endsnippet:release_channel
 
 	// snippet:approval
-	emergency, approved, reason := true, true, "Restore service"
+	emergency := true
 	approvalErr := validation.Validate(
-		validation.Bool("approved", approved).Accepted(),
-		validation.String("reason", reason).RequiredIf(emergency).Max(200),
+		validation.When(emergency, func() validation.Field {
+			return validation.Bool("approved", true).Accepted()
+		}),
+		validation.String("reason", "Restore service").RequiredIf(emergency).Max(200),
 	)
 	fmt.Println(approvalErr)
 	// <nil>
@@ -78,18 +79,12 @@ func collectionConstraints() {
 	// snippet:collection_rules
 	products := []Product{{ID: 1}, {ID: 2}}
 	labels := map[string]string{"category": "books"}
+	byID := validation.UniqueBy(func(p Product) int { return p.ID })
 
 	err := validation.Validate(
-		validation.Slice("tags", []string{"go", "books"}).Unique().Contains("go"),
-
-		validation.Slice("products", products).
-			Using(validation.UniqueBy(func(product Product) int {
-				return product.ID
-			})),
-
-		validation.Map("labels", labels).
-			Required().HasKey("category").OnlyKeys("category").
-			Each(label),
+		validation.Slice("tags", []string{"go", "books"}).Unique(),
+		validation.Slice("products", products).Using(byID),
+		validation.Map("labels", labels).HasKey("category").OnlyKeys("category").Each(label),
 	)
 
 	fmt.Println(err)
@@ -100,9 +95,7 @@ func collectionConstraints() {
 // snippet:label_rule
 // label checks a map value independently of its key.
 func label(_ string, value string) []validation.Field {
-	return []validation.Field{
-		validation.String("", value).NotBlank(),
-	}
+	return []validation.Field{validation.String("", value).NotBlank()}
 }
 
 // endsnippet:label_rule

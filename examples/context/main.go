@@ -13,14 +13,9 @@ func main() {
 	// snippet:context
 	unavailable := errors.New("directory unavailable")
 
-	err := validation.ValidateContext(
-		context.Background(),
-		validation.String("email", "ada@example.com").IsEmail().
-			Check(func(ctx context.Context, email string) error {
-				// A client would use ctx and email.
-				return unavailable
-			}),
-	)
+	lookup := validation.ContextRuleFunc[string](func(context.Context, string) error { return unavailable })
+	email := validation.String("email", "ada@example.com").IsEmail().Using(lookup)
+	err := validation.ValidateContext(context.Background(), email)
 
 	fmt.Println(errors.Is(err, unavailable))
 	// true
