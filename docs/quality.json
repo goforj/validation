@@ -1,10 +1,10 @@
 {
-  "source_sha256": "672b0c32740d0e5b86f345ae4c197113979d5c3b9ce635ad48c4a8fb605a5094",
+  "source_sha256": "649717e1d662c079649eb295258c9b05a5ce7a5a2e854cce7419801f474925fb",
   "go_version": "go1.27.0",
   "goos": "darwin",
   "goarch": "arm64",
-  "unit_covered_statements": 1735,
-  "unit_total_statements": 1735,
+  "unit_covered_statements": 1742,
+  "unit_total_statements": 1742,
   "executed_tests": 197,
   "modules": [
     ".",

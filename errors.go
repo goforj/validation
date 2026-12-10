@@ -53,6 +53,17 @@ func (e *Errors) Messages() map[string][]string {
 	return result
 }
 
+// FieldCodes returns the first public error code for each invalid input field.
+func (e *Errors) FieldCodes() map[string]string {
+	fields := make(map[string]string, len(e.issues))
+	for _, issue := range e.issues {
+		if _, seen := fields[issue.Path]; !seen {
+			fields[issue.Path] = issue.Code
+		}
+	}
+	return fields
+}
+
 // Issues returns ordered copies of issues and their constraint parameters.
 func (e *Errors) Issues() []Issue {
 	result := make([]Issue, len(e.issues))

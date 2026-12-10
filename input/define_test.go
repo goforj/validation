@@ -54,13 +54,14 @@ func TestBinding(t *testing.T) {
 	} {
 		p, err := schema.Decode(context.Background(), strings.NewReader(test.json))
 		var invalid *validation.Errors
-		if p != nil || !errors.As(err, &invalid) || invalid.Issues()[0].Path != test.field || invalid.Issues()[0].Code != test.code {
+		if p != nil || !errors.As(err, &invalid) || invalid.Issues()[0].Path != test.field || invalid.FieldCodes()[test.field] != test.code {
 			t.Errorf("%s: %v", test.json, err)
 		}
 	}
 	for _, raw := range []string{"", "null", "[]", "{}{}", `{"title":null}`, `{"reading_minutes":"1"}`, `{"reading_minutes":null}`} {
 		_, err := schema.Decode(context.Background(), strings.NewReader(raw))
-		if !errors.Is(err, input.ErrInvalidPayload) {
+		var bad interface{ FieldCodes() map[string]string }
+		if !errors.Is(err, input.ErrInvalidPayload) || !errors.As(err, &bad) || bad.FieldCodes() != nil || err.Error() == "" {
 			t.Errorf("%s: %v", raw, err)
 		}
 	}

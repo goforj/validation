@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"reflect"
@@ -13,7 +12,16 @@ import (
 )
 
 // ErrInvalidPayload identifies malformed JSON objects and incompatible JSON field types.
-var ErrInvalidPayload = errors.New("invalid input payload")
+var ErrInvalidPayload error = invalidPayload{}
+
+// invalidPayload provides the field-code contract for input that could not be decoded.
+type invalidPayload struct{}
+
+// Error describes the malformed object without retaining submitted data.
+func (invalidPayload) Error() string { return "invalid input payload" }
+
+// FieldCodes returns nil because malformed input has no validated fields.
+func (invalidPayload) FieldCodes() map[string]string { return nil }
 
 // Decode reads one JSON object and returns a fresh model only after all selected fields pass.
 // Unknown keys are ignored. A missing required key is a validation error.
