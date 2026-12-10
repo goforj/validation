@@ -41,6 +41,7 @@ func textConstraints() {
 func numberConstraints() {
 	// snippet:numbers
 	err := validation.Validate(
+		validation.Number("interval_seconds", 60).Between(5, 86400),
 		validation.Number("quantity", 12).GreaterThan(0).LessThan(100).MultipleOf(3),
 	)
 

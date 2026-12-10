@@ -55,6 +55,8 @@ This request contains invalid input. Inspect a field's message or iterate over t
 ```go
 {{QUICKSTART_ERRORS}}```
 
+For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 when the availability service returns an operational error.
+
 ## How it works
 
 - **Values are explicit.** Zero and false are ordinary values. Rules evaluate empty strings unless you use a lazy condition to omit a field. Required checks run before content checks.

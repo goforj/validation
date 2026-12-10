@@ -12,6 +12,8 @@ Slice membership uses reflect.DeepEqual, distinguishing nil and empty collection
 
 When constructs its field lazily. A pointer can distinguish a supplied value from nil, but standard JSON decoding maps both absent and null fields to nil pointers. Use Input[T] when an endpoint needs to preserve all three states.
 
+`Number(path, value).Between(min, max)` includes both endpoints and compares in the original numeric type. A range failure has code `between` and parameters `min` and `max`. Non-finite bounds or a lower bound above the upper bound are configuration errors.
+
 ## Rules and errors
 
 Rule[T] implementations can be ordinary application or third-party types. Using accepts the builder's exact type. Format methods preserve defined string types. RuleFunc and ContextRuleFunc adapt functions. RuleWithContext takes precedence over Validate when both are available. Check attaches a context-aware function directly.
@@ -60,6 +62,8 @@ Input-size limits remain application policy. Put Max before IsJSON, IsBase64, or
 `Input` decodes its value with `json.Unmarshal`. Options on an enclosing decoder, including `DisallowUnknownFields` and `UseNumber`, do not propagate into a custom unmarshaler. Use explicit numeric types or `json.Number` to preserve numeric precision. For strict object decoding, use `Input[json.RawMessage]` and decode the supplied raw value with the application's configured decoder before validating it. Direct calls to `UnmarshalJSON` require standard JSON whitespace and leave the previous input unchanged on malformed data.
 
 `Presence` skips missing inputs by default, rejects explicit null, and validates supplied values lazily. `Nullable` permits explicit null. `Required` always requires a supplied, non-null value, including on a nullable chain. It permits supplied zero values; apply content rules inside the callback when those should fail. An empty child path inherits the presence path. `Label` and `Message` on the presence chain affect presence failures; child builders own their content messages. A nil callback is always a configuration error. Presence distinguishes supplied JSON values, not application-specific notions of emptiness inside arbitrary domain types. Provided does not inspect Go values for nil pointers or interfaces; use Null to represent an explicit JSON null.
+
+`StringInput(path, input)` applies string rules to a supplied value. An omitted property skips content rules. Explicit null fails with `null` unless the chain includes `Nullable()`. `Required()` rejects omission, null, and the empty string. An optional supplied empty string still runs all applicable content checks. Invalid rule configurations return a configuration error even on omitted inputs.
 
 ## Additional format policies
 

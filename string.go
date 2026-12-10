@@ -11,11 +11,45 @@ import (
 )
 
 // StringField is an immutable fluent chain for string values.
-type StringField[T ~string] struct{ f field[T] }
+type StringField[T ~string] struct {
+	f     field[T]
+	input stringInputState
+}
+
+// stringInputState uses the zero value for ordinary strings and supplied JSON values.
+type stringInputState uint8
+
+const (
+	stringSupplied stringInputState = iota
+	stringOmitted
+	stringNull
+)
 
 // String starts a deferred chain for a borrowed application value.
 func String[T ~string](path string, value T) StringField[T] {
 	return StringField[T]{f: field[T]{path: path, value: value}}
+}
+
+// StringInput checks a supplied PATCH string with the ordinary string rules.
+// Omitted inputs skip content checks. Explicit null fails unless Nullable is set.
+func StringInput[T ~string](path string, input Input[T]) StringField[T] {
+	b := String(path, input.value)
+	switch {
+	case !input.IsPresent():
+		b.input = stringOmitted
+	case input.IsNull():
+		b.input = stringNull
+	}
+	return b
+}
+
+// Nullable permits explicit null to skip content checks. Required still takes precedence.
+// An ordinary String always has a supplied value, including the empty string.
+func (b StringField[T]) Nullable() StringField[T] {
+	if b.input == stringNull {
+		b.input = stringOmitted
+	}
+	return b
 }
 
 // Label sets the human-readable field name without changing its output path.
@@ -38,6 +72,19 @@ func (b StringField[T]) Check(check func(context.Context, T) error) StringField[
 
 // evaluate forwards the typed chain to the shared execution contract.
 func (b StringField[T]) evaluate(ctx context.Context, prefix []string, issues *[]Issue) error {
+	if b.input != stringSupplied {
+		// Keep required checks and configuration errors without evaluating content rules on a missing value.
+		steps := b.f.steps
+		b.f.steps = nil
+		for _, s := range steps {
+			if s.required || s.problem != "" {
+				b.f.steps = append(b.f.steps, s)
+			}
+		}
+		if b.input == stringNull {
+			b.f = b.f.using(constraint("null", "must not be null", nil, func(T) bool { return false }))
+		}
+	}
 	_, err := b.f.run(ctx, prefix, issues)
 	return err
 }

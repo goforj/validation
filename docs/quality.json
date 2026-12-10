@@ -1,14 +1,14 @@
 {
-  "source_sha256": "77c68533c9c080f66a3a467a016196caf9f31468918860c0de7cc042b23ac92f",
+  "source_sha256": "71ed461d4a71810e47bba2c6bf461016fe4b217db788fc124467de21a2c59055",
   "go_version": "go1.27.0",
   "goos": "darwin",
   "goarch": "arm64",
-  "unit_covered_statements": 1576,
-  "unit_total_statements": 1576,
-  "executed_tests": 181,
+  "unit_covered_statements": 1632,
+  "unit_total_statements": 1632,
+  "executed_tests": 192,
   "modules": [
     ".",
     "docs"
   ],
-  "example_programs": 16
+  "example_programs": 17
 }

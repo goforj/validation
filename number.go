@@ -67,6 +67,18 @@ func (b NumberField[T]) Max(max T) NumberField[T] {
 	return b
 }
 
+// Between requires a value in the inclusive range [min, max]. Bounds must be finite and ordered.
+func (b NumberField[T]) Between(min, max T) NumberField[T] {
+	lower, upper := fmt.Sprint(min), fmt.Sprint(max)
+	s := step[T]{rule: constraint("between", "must be between "+lower+" and "+upper,
+		map[string]string{"min": lower, "max": upper}, func(v T) bool { return min <= v && v <= max })}
+	if !finite(min) || !finite(max) || min > max {
+		s.problem = "Between requires finite bounds with min <= max"
+	}
+	b.f = b.f.add(s)
+	return b
+}
+
 // Equal requires the other value without exposing it in error messages.
 func (b NumberField[T]) Equal(other T) NumberField[T] {
 	s := step[T]{rule: constraint[T]("equal", "must match the expected value", nil, func(v T) bool { return v == other })}

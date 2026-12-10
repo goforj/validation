@@ -199,3 +199,42 @@ func TestTimeEqualityRedactsExpectedInstant(t *testing.T) {
 		t.Fatalf("equality retained expected instant: %+v", issue)
 	}
 }
+
+// TestStringInput exercises PATCH presence, required precedence, rule order, and immutable branches.
+func TestStringInput(t *testing.T) {
+	type email string
+	missing := StringInput("email", Input[email]{})
+	null := StringInput("email", Null[email]())
+	empty := StringInput("email", Provided(email("")))
+	rejectCall := func(context.Context, email) error {
+		t.Fatal("content check received an absent value")
+		return nil
+	}
+	for _, f := range []Field{
+		missing.RequiredIf(false).IsEmail().Check(rejectCall),
+		null.Check(rejectCall).Nullable().RequiredIf(false),
+		StringInput("email", Provided(email("ada@example.com"))).Nullable().IsEmail(),
+	} {
+		if err := Validate(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	failureAt(t, missing.Nullable().Required(), "required")
+	failureAt(t, null.IsEmail().RequiredIf(false), "null")
+	failureAt(t, null.Required().Nullable(), "required")
+	failureAt(t, empty.Nullable().IsEmail(), "email")
+	failureAt(t, empty.Required(), "required")
+	failureAt(t, String("email", "").Nullable().IsEmail(), "email")
+	issue := failureAt(t, Group("contact", null.Label("Email address")), "null")[0]
+	if issue.Path != "contact.email" || issue.Message != "The Email address field must not be null." {
+		t.Fatalf("null issue: %+v", issue)
+	}
+	issue = failureAt(t, missing.Required().Message("Please supply an email."), "required")[0]
+	if issue.Message != "Please supply an email." {
+		t.Fatalf("required issue: %+v", issue)
+	}
+	var config *ConfigurationError
+	if err := Validate(missing.Min(-1)); !errors.As(err, &config) || config.Path != "email" {
+		t.Fatalf("omitted input hid invalid rule: %v", err)
+	}
+}
