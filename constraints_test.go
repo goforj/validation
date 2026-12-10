@@ -177,3 +177,32 @@ func TestUniquenessCanceledEmpty(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestBetween checks inclusive bounds, configuration precedence, and exact numeric comparisons.
+func TestBetween(t *testing.T) {
+	type count uint64
+	const upper count = math.MaxUint64
+	for _, field := range []Field{
+		Number("n", -1).Between(-1, 1), Number("n", 1).Between(-1, 1),
+		Number("n", 0).Between(0, 0), Number("n", 1.25).Between(1, 1.5),
+		Number("n", upper).Between(upper, upper),
+	} {
+		if err := Validate(field); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, n := range []int{4, 11} {
+		issue := failureAt(t, Number("n", n).Between(5, 10).Message("Outside the interval."), "between")[0]
+		if issue.Path != "n" || issue.Message != "Outside the interval." || !reflect.DeepEqual(issue.Parameters, map[string]string{"min": "5", "max": "10"}) {
+			t.Fatalf("unexpected range issue: %+v", issue)
+		}
+	}
+	failureAt(t, Number("n", upper-1).Between(upper, upper), "between")
+	failureAt(t, Number("n", math.NaN()).Between(1, 2), "finite")
+	for _, bounds := range [][2]float64{{2, 1}, {math.NaN(), 1}, {0, math.Inf(1)}} {
+		var config *ConfigurationError
+		if err := Validate(Number("n", math.NaN()).Between(bounds[0], bounds[1])); !errors.As(err, &config) || config.Path != "n" {
+			t.Fatalf("bounds %v: %v", bounds, err)
+		}
+	}
+}

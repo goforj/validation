@@ -96,6 +96,8 @@ if errors.As(registrationErr, &failures) {
 }
 ```
 
+For an HTTP endpoint, see the [runnable JSON PATCH handler](examples/httppatch/main.go). It returns 400 for malformed JSON, 422 with field messages for invalid input, and 500 for a failed availability check.
+
 ## How it works
 
 - **Values are explicit.** Zero and false are ordinary values. Rules evaluate empty strings unless you use a lazy condition to omit a field. Required checks run before content checks.
@@ -125,10 +127,10 @@ Run from the repository root with `go run ./examples/<name>`. Tests verify every
 | **Errors** | [Label](#label) · [Message](#message) · [First](#first) · [Messages](#messages) · [Issues](#issues) |
 | **Constraints** | [Required](#required) · [RequiredIf](#requiredif) · [NotBlank](#notblank) · [Min](#min) · [Max](#max) · [In](#in) · [Equal](#equal) · [Match](#match) · [Accepted](#accepted) |
 | **Text constraints** | [Len](#len) · [Contains](#contains) · [NotContains](#notcontains) · [StartsWith](#startswith) · [EndsWith](#endswith) · [NotEqual](#notequal) · [NotIn](#notin) |
-| **Numeric constraints** | [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [MultipleOf](#multipleof) |
+| **Numeric constraints** | [Between](#between) · [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [MultipleOf](#multipleof) |
 | **Collection constraints** | [Map](#map) · [Unique](#unique) · [UniqueBy](#uniqueby) · [HasKey](#haskey) · [OnlyKeys](#onlykeys) |
 | **Dates and times** | [Time](#time) · [Before](#before) · [After](#after) · [IsDate](#isdate) · [IsDateIn](#isdatein) |
-| **Optional inputs** | [Presence](#presence) · [Nullable](#nullable) · [Optional](#optional) · [Provided](#provided) · [Null](#null) · [IsPresent](#ispresent) · [IsNull](#isnull) · [Get](#get) |
+| **Optional inputs** | [Presence](#presence) · [StringInput](#stringinput) · [Nullable](#nullable) · [Optional](#optional) · [Provided](#provided) · [Null](#null) · [IsPresent](#ispresent) · [IsNull](#isnull) · [Get](#get) |
 | **More formats** | [IsULID](#isulid) · [IsHostname](#ishostname) · [IsCIDR](#iscidr) · [IsMAC](#ismac) · [IsE164](#ise164) · [IsBase64URL](#isbase64url) · [IsAlpha](#isalpha) · [IsAlphanumeric](#isalphanumeric) · [IsDigits](#isdigits) · [IsASCII](#isascii) · [IsLowercase](#islowercase) · [IsUppercase](#isuppercase) · [IsUTF8](#isutf8) |
 | **Composition** | [Any](#any) · [All](#all) · [Not](#not) |
 | **Evaluation policy** | [New](#new) · [CollectAll](#collectall) · [StopOnFirstError](#stoponfirsterror) · [FormatMessages](#formatmessages) |
@@ -531,18 +533,21 @@ fmt.Println(err)
 
 ## Numeric constraints
 
+<a id="between"></a>
+
 <a id="greaterthan"></a>
 
 <a id="lessthan"></a>
 
 <a id="multipleof"></a>
 
-### GreaterThan · LessThan · MultipleOf
+### Between · GreaterThan · LessThan · MultipleOf
 
-GreaterThan requires a strict lower bound in the field's numeric type.
+Between requires a value in the inclusive range [min, max]. Bounds must be finite and ordered.
 
 ```go
 err := validation.Validate(
+	validation.Number("interval_seconds", 60).Between(5, 86400),
 	validation.Number("quantity", 12).GreaterThan(0).LessThan(100).MultipleOf(3),
 )
 
@@ -639,6 +644,8 @@ fmt.Println(err)
 
 <a id="presence"></a>
 
+<a id="stringinput"></a>
+
 <a id="nullable"></a>
 
 <a id="optional"></a>
@@ -653,7 +660,7 @@ fmt.Println(err)
 
 <a id="get"></a>
 
-### Presence · Nullable · Optional · Provided · Null · IsPresent · IsNull · Get
+### Presence · StringInput · Nullable · Optional · Provided · Null · IsPresent · IsNull · Get
 
 Presence defers child validation until input contains a non-null value.
 Use an empty child path to retain path, or a named child to append a segment.
@@ -681,7 +688,7 @@ err := validation.Validate(
 		return validation.Number("", value).Min(0)
 	}).Required(),
 
-	validation.Presence("name", patch.Name, nonBlank).Nullable(),
+	validation.StringInput("name", patch.Name).Nullable().NotBlank(),
 )
 
 fmt.Println(err)

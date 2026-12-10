@@ -32,7 +32,7 @@ func presence() {
 			return validation.Number("", value).Min(0)
 		}).Required(),
 
-		validation.Presence("name", patch.Name, nonBlank).Nullable(),
+		validation.StringInput("name", patch.Name).Nullable().NotBlank(),
 	)
 
 	fmt.Println(err)
