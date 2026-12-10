@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"goforj.dev/validation/input"
 )
@@ -43,33 +42,28 @@ var event = input.Define(func(m *Event, r *input.Rules) {
 
 // endsnippet:event
 
-// main decodes the request and prints the outcome.
+// main checks a valid target and prints the error for a malformed field.
 func main() {
-	for _, body := range []string{
-		`{"url":"https://example.com/events","owner_email":"ada@example.com"}`,
-		`{"url":"https://example.com/events","owner_email":"ada"}`,
-	} {
-		request, err := webhook.Decode(context.Background(), strings.NewReader(body))
-		if err != nil {
-			fmt.Println(err)
-			// The owner_email field must be a valid email address.
-			continue
-		}
-		fmt.Println(request.URL)
-		// https://example.com/events
-	}
-	sampleEvent := Event{
+	ctx := context.Background()
+	target := Webhook{URL: "https://example.com/events", OwnerEmail: "ada@example.com"}
+	fmt.Println(webhook.Validate(ctx, &target))
+	// <nil>
+	target.OwnerEmail = "ada"
+	fmt.Println(webhook.Validate(ctx, &target))
+	// The owner_email field must be a valid email address.
+
+	delivery := Event{
 		ID:         "01890f3e-7bdb-7cc2-98c4-dc0c0c07398f",
 		DeliveryID: "550e8400-e29b-41d4-a716-446655440000",
 		SourceID:   "550e8400-e29b-41d4-a716-446655440001",
-		Payload:    "{\"status\":\"ready\"}",
+		Payload:    `{"status":"ready"}`,
 		Signature:  "YQ==",
 	}
-	fmt.Println(event.Validate(context.Background(), &sampleEvent))
+	fmt.Println(event.Validate(ctx, &delivery))
 	// <nil>
 }
 
 // Output:
-// https://example.com/events
+// <nil>
 // The owner_email field must be a valid email address.
 // <nil>

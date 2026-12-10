@@ -15,9 +15,8 @@ type Item struct {
 	ReorderAt int    `json:"reorder_at"`
 }
 
-var skuPattern = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
-
 // snippet:constraints
+var skuPattern = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
 var catalogItem = input.Define(func(i *Item, r *input.Rules) {
 	r.Field(&i.SKU).NotBlank().Match(skuPattern)
 	r.Field(&i.ReorderAt).Min(1)
@@ -47,17 +46,18 @@ var productLabel = input.Define(func(m *ProductLabel, r *input.Rules) {
 
 // main checks an item already loaded by the application.
 func main() {
+	ctx := context.Background()
 	item := Item{SKU: "BOOK-42", ReorderAt: 0}
-	fmt.Println(catalogItem.Validate(context.Background(), &item))
+	fmt.Println(catalogItem.Validate(ctx, &item))
 	// The reorder_at field must be at least 1.
-	sampleProductLabel := ProductLabel{
+	label := ProductLabel{
 		SKU:      "A123",
 		Language: "fr",
 		Title:    "Café",
 		Template: "labels/shelf.txt",
 		Barcode:  "BOOK-42",
 	}
-	fmt.Println(productLabel.Validate(context.Background(), &sampleProductLabel))
+	fmt.Println(productLabel.Validate(ctx, &label))
 	// <nil>
 }
 

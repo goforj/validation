@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 
 	"goforj.dev/validation"
@@ -14,35 +13,25 @@ func main() {
 	optionalValues()
 }
 
-// presence preserves zero and null states while validating a decoded patch.
+// presence preserves zero and null states when validating patch values.
 func presence() {
 	// snippet:presence
-	var patch struct {
-		Seats validation.Input[int]    `json:"seats"`
-		Name  validation.Input[string] `json:"name"`
-	}
-
-	payload := []byte(`{"seats":0,"name":null}`)
-	decodeErr := json.Unmarshal(payload, &patch)
-	fmt.Println(decodeErr)
-	// <nil>
+	seats := validation.Provided(0)
+	name := validation.Null[string]()
 
 	err := validation.Validate(
-		validation.Presence("seats", patch.Seats, func(value int) validation.Field {
+		validation.Presence("seats", seats, func(value int) validation.Field {
 			return validation.Number("", value).Min(0)
 		}).Required(),
 
-		validation.StringInput("name", patch.Name).Nullable().NotBlank(),
+		validation.StringInput("name", name).Nullable().NotBlank(),
 	)
 
 	fmt.Println(err)
 	// <nil>
 
-	fmt.Println(patch.Seats.IsPresent())
-	// true
-
-	fmt.Println(patch.Name.IsNull())
-	// true
+	fmt.Println(seats.IsPresent(), name.IsNull())
+	// true true
 	// endsnippet:presence
 }
 
@@ -52,9 +41,6 @@ func providedValues() {
 	value, present := validation.Provided(false).Get()
 	fmt.Println(value, present)
 	// false true
-
-	fmt.Println(validation.Null[string]().IsNull())
-	// true
 	// endsnippet:presence_values
 }
 
@@ -62,39 +48,26 @@ func providedValues() {
 func optionalValues() {
 	// snippet:optional
 	var nickname *string
-
-	err := validation.Validate(
-		validation.Optional(nickname, nonBlank),
-	)
-
-	fmt.Println(err)
+	fmt.Println(validation.Validate(validation.Optional(nickname, nonBlank)))
 	// <nil>
 
-	name := "Ada"
-
-	err = validation.Validate(
-		validation.Optional(&name, nonBlank),
-	)
-
-	fmt.Println(err)
-	// <nil>
+	blank := " "
+	fmt.Println(validation.Validate(validation.Optional(&blank, nonBlank)))
+	// The nickname field must not be blank.
 	// endsnippet:optional
 }
 
 // snippet:presence_rule
 // nonBlank reuses a nonblank string rule.
 func nonBlank(value string) validation.Field {
-	return validation.String("", value).NotBlank()
+	return validation.String("nickname", value).NotBlank()
 }
 
 // endsnippet:presence_rule
 
 // Output:
 // <nil>
-// <nil>
-// true
-// true
+// true true
 // false true
-// true
 // <nil>
-// <nil>
+// The nickname field must not be blank.

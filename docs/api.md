@@ -7,11 +7,12 @@
 | **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |
 | **Values** | [String](#string) · [Validate](#validate) · [In](#in) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) |
-| **Conditions** | [When](#when) |
+| **Conditions** | [Field](#field) |
+| **Availability checks** | [Check](#check) |
 | **Collections** | [Group](#group) · [Slice](#slice) · [Each](#each) |
 | **Custom rules** | [Using](#using) · [Invalid](#invalid) |
-| **Context** | [ValidateContext](#validatecontext) · [Check](#check) |
-| **Domain values** | [Value](#value) · [RuleFunc](#rulefunc) · [ContextRuleFunc](#contextrulefunc) |
+| **Context** | [ValidateContext](#validatecontext) · [ContextRuleFunc](#contextrulefunc) |
+| **Domain values** | [Value](#value) · [RuleFunc](#rulefunc) |
 | **Errors** | [Label](#label) · [Message](#message) · [First](#first) · [Messages](#messages) · [Issues](#issues) |
 | **Catalog items** | [Match](#match) · [Min](#min) · [NotBlank](#notblank) |
 | **Print jobs** | [StartsWith](#startswith) · [MultipleOf](#multipleof) |
@@ -26,7 +27,7 @@
 | **Local dates** | [IsDate](#isdate) · [IsDateIn](#isdatein) |
 | **Numeric bounds** | [Number](#number) · [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [Between](#between) |
 | **Excluded values** | [NotEqual](#notequal) · [NotIn](#notin) · [Equal](#equal) |
-| **Deployment approval** | [Bool](#bool) · [Accepted](#accepted) · [RequiredIf](#requiredif) · [Max](#max) |
+| **Deployment approval** | [When](#when) · [Bool](#bool) · [Accepted](#accepted) · [RequiredIf](#requiredif) · [Max](#max) |
 | **Renewal times** | [Time](#time) · [Before](#before) |
 | **Composition** | [Any](#any) · [All](#all) · [Not](#not) |
 | **Evaluation policy** | [New](#new) · [CollectAll](#collectall) · [StopOnFirstError](#stoponfirsterror) · [FormatMessages](#formatmessages) |
@@ -35,7 +36,7 @@
 
 ## Runnable programs
 
-[createpost](../examples/createpost/main.go) · [httppatch](../examples/httppatch/main.go) · [quickstart](../examples/quickstart/main.go) · [formats](../examples/formats/main.go) · [patch](../examples/patch/main.go) · [nested](../examples/nested/main.go) · [custom](../examples/custom/main.go) · [context](../examples/context/main.go) · [domain](../examples/domain/main.go) · [errors](../examples/errors/main.go) · [constraints](../examples/constraints/main.go) · [advanced](../examples/advanced/main.go) · [time](../examples/time/main.go) · [presence](../examples/presence/main.go) · [moreformats](../examples/moreformats/main.go) · [policies](../examples/policies/main.go) · [decimal](../examples/decimal/main.go) · [currency](../examples/currency/main.go)
+[createpost](../examples/createpost/main.go) · [quickstart](../examples/quickstart/main.go) · [formats](../examples/formats/main.go) · [patch](../examples/patch/main.go) · [httppatch](../examples/httppatch/main.go) · [nested](../examples/nested/main.go) · [custom](../examples/custom/main.go) · [context](../examples/context/main.go) · [domain](../examples/domain/main.go) · [errors](../examples/errors/main.go) · [constraints](../examples/constraints/main.go) · [advanced](../examples/advanced/main.go) · [time](../examples/time/main.go) · [presence](../examples/presence/main.go) · [moreformats](../examples/moreformats/main.go) · [policies](../examples/policies/main.go) · [decimal](../examples/decimal/main.go) · [currency](../examples/currency/main.go)
 
 ## Values
 
@@ -50,9 +51,9 @@
 String starts a deferred chain for a borrowed application value.
 
 ```go
-err := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
+regionErr := validation.Validate(validation.String("region", "eu-west").In("us-east", "eu-west"))
 
-fmt.Println(err)
+fmt.Println(regionErr)
 // <nil>
 ```
 
@@ -75,18 +76,32 @@ var webhook = input.Define(func(w *Webhook, r *input.Rules) {
 
 ## Conditions
 
-<a id="when"></a>
+<a id="field"></a>
 
-### When
+### Field
 
-When evaluates the callback lazily only when condition is true.
+Optional skips nil pointers and builds validation lazily for non-nil values.
 
 ```go
-return validation.Validate(
-	validation.When(req.Email != nil, func() validation.Field {
-		return validation.String("email", *req.Email).Required().IsEmail()
-	}),
-)
+var profile = input.Define(func(p *ProfilePatch, r *input.Rules) {
+	r.Field(&p.Email).Optional().IsEmail()
+})
+```
+
+## Availability checks
+
+<a id="check"></a>
+
+### Check
+
+Check attaches a context-aware application check.
+
+```go
+// validate runs the application's availability check only for well-formed addresses.
+func (p profilePatch) validate(ctx context.Context, available func(context.Context, string) error) error {
+	email := validation.StringInput("email", p.Email).Nullable().IsEmail().Check(available)
+	return validation.ValidateContext(ctx, email)
+}
 ```
 
 ## Collections
@@ -102,16 +117,12 @@ return validation.Validate(
 Group prefixes child paths with a literal parent label.
 
 ```go
-items := []Item{
-	{SKU: "book", Quantity: 0},
-}
+items := []Item{{SKU: "book", Quantity: 0}}
 
 err := validation.Validate(
-	validation.Group("address",
-		validation.String("city", "").Required(),
-	),
+	validation.Group("address", validation.String("city", "").Required()),
 
-	validation.Slice("items", items).Required().Max(100).
+	validation.Slice("items", items).
 		Each(func(item Item) []validation.Field {
 			return []validation.Field{
 				validation.String("sku", item.SKU).Required(),
@@ -120,9 +131,11 @@ err := validation.Validate(
 		}),
 )
 
-failures := err.(*validation.Errors)
-for _, issue := range failures.Issues() {
-	fmt.Println(issue.Path, issue.Code)
+var failures *validation.Errors
+if errors.As(err, &failures) {
+	for _, issue := range failures.Issues() {
+		fmt.Println(issue.Path, issue.Code)
+	}
 }
 // address.city required
 // items.0.quantity min
@@ -140,14 +153,12 @@ Using attaches a reusable validator for the exact value type.
 
 ```go
 // AllowedDomain requires the configured company domain.
-type AllowedDomain struct {
-	Domain string
-}
+type AllowedDomain string
 
 // Validate rejects addresses outside the company.
 func (r AllowedDomain) Validate(value string) error {
 	_, domain, ok := strings.Cut(value, "@")
-	if !ok || !strings.EqualFold(domain, r.Domain) {
+	if !ok || !strings.EqualFold(domain, string(r)) {
 		return validation.Invalid("email_domain", "Use your company email address.")
 	}
 	return nil
@@ -156,10 +167,7 @@ func (r AllowedDomain) Validate(value string) error {
 
 ```go
 err := validation.Validate(
-	validation.String("email", "ada@other.example").
-		Required().
-		IsEmail().
-		Using(AllowedDomain{Domain: "goforj.dev"}),
+	validation.String("email", "ada@other.example").IsEmail().Using(AllowedDomain("goforj.dev")),
 )
 
 fmt.Println(err)
@@ -170,23 +178,18 @@ fmt.Println(err)
 
 <a id="validatecontext"></a>
 
-<a id="check"></a>
+<a id="contextrulefunc"></a>
 
-### ValidateContext · Check
+### ValidateContext · ContextRuleFunc
 
 ValidateContext evaluates with request cancellation and the configured collection policy.
 
 ```go
 unavailable := errors.New("directory unavailable")
 
-err := validation.ValidateContext(
-	context.Background(),
-	validation.String("email", "ada@example.com").IsEmail().
-		Check(func(ctx context.Context, email string) error {
-			// A client would use ctx and email.
-			return unavailable
-		}),
-)
+lookup := validation.ContextRuleFunc[string](func(context.Context, string) error { return unavailable })
+email := validation.String("email", "ada@example.com").IsEmail().Using(lookup)
+err := validation.ValidateContext(context.Background(), email)
 
 fmt.Println(errors.Is(err, unavailable))
 // true
@@ -198,32 +201,23 @@ fmt.Println(errors.Is(err, unavailable))
 
 <a id="rulefunc"></a>
 
-<a id="contextrulefunc"></a>
-
-### Value · RuleFunc · ContextRuleFunc
+### Value · RuleFunc
 
 Value starts a deferred chain for a borrowed application value.
 
 ```go
-window := validation.RuleFunc[Delivery](func(value Delivery) error {
-	if value.Days > 30 {
+window := validation.RuleFunc[DeliveryDays](func(days DeliveryDays) error {
+	if days < 0 || days > 30 {
 		return validation.Invalid("delivery_window", "Choose delivery within 30 days.")
 	}
 	return nil
 })
 
-available := validation.ContextRuleFunc[Delivery](
-	func(ctx context.Context, _ Delivery) error {
-		return ctx.Err()
-	},
-)
-
-err := validation.Validate(
-	validation.Value("delivery", Delivery{Days: 7}).Using(window).Using(available),
-)
-
+err := validation.Validate(validation.Value("delivery_days", DeliveryDays(7)).Using(window))
 fmt.Println(err)
 // <nil>
+fmt.Println(window.Validate(40))
+// Choose delivery within 30 days.
 ```
 
 ## Errors
@@ -243,12 +237,8 @@ fmt.Println(err)
 Label sets the human-readable field name without changing its output path.
 
 ```go
-err := validation.Validate(
-	validation.String("email", "bad").
-		Label("email address").
-		IsEmail().
-		Message("Enter your work email address."),
-)
+email := validation.String("email", "bad").Label("email address")
+err := validation.Validate(email.IsEmail().Message("Enter your work email address."))
 
 var failures *validation.Errors
 if errors.As(err, &failures) {
@@ -276,6 +266,7 @@ if errors.As(err, &failures) {
 Match requires a match against an already compiled, caller-owned expression.
 
 ```go
+var skuPattern = regexp.MustCompile(`^[A-Z]+-[0-9]+$`)
 var catalogItem = input.Define(func(i *Item, r *input.Rules) {
 	r.Field(&i.SKU).NotBlank().Match(skuPattern)
 	r.Field(&i.ReorderAt).Min(1)
@@ -318,27 +309,19 @@ Map starts a deferred chain for a borrowed string-keyed map.
 ```go
 // label checks a map value independently of its key.
 func label(_ string, value string) []validation.Field {
-	return []validation.Field{
-		validation.String("", value).NotBlank(),
-	}
+	return []validation.Field{validation.String("", value).NotBlank()}
 }
 ```
 
 ```go
 products := []Product{{ID: 1}, {ID: 2}}
 labels := map[string]string{"category": "books"}
+byID := validation.UniqueBy(func(p Product) int { return p.ID })
 
 err := validation.Validate(
-	validation.Slice("tags", []string{"go", "books"}).Unique().Contains("go"),
-
-	validation.Slice("products", products).
-		Using(validation.UniqueBy(func(product Product) int {
-			return product.ID
-		})),
-
-	validation.Map("labels", labels).
-		Required().HasKey("category").OnlyKeys("category").
-		Each(label),
+	validation.Slice("tags", []string{"go", "books"}).Unique(),
+	validation.Slice("products", products).Using(byID),
+	validation.Map("labels", labels).HasKey("category").OnlyKeys("category").Each(label),
 )
 
 fmt.Println(err)
@@ -392,66 +375,43 @@ Use an empty child path to retain path, or a named child to append a segment.
 ```go
 // nonBlank reuses a nonblank string rule.
 func nonBlank(value string) validation.Field {
-	return validation.String("", value).NotBlank()
+	return validation.String("nickname", value).NotBlank()
 }
 ```
 
 ```go
-var patch struct {
-	Seats validation.Input[int]    `json:"seats"`
-	Name  validation.Input[string] `json:"name"`
-}
-
-payload := []byte(`{"seats":0,"name":null}`)
-decodeErr := json.Unmarshal(payload, &patch)
-fmt.Println(decodeErr)
-// <nil>
+seats := validation.Provided(0)
+name := validation.Null[string]()
 
 err := validation.Validate(
-	validation.Presence("seats", patch.Seats, func(value int) validation.Field {
+	validation.Presence("seats", seats, func(value int) validation.Field {
 		return validation.Number("", value).Min(0)
 	}).Required(),
 
-	validation.StringInput("name", patch.Name).Nullable().NotBlank(),
+	validation.StringInput("name", name).Nullable().NotBlank(),
 )
 
 fmt.Println(err)
 // <nil>
 
-fmt.Println(patch.Seats.IsPresent())
-// true
-
-fmt.Println(patch.Name.IsNull())
-// true
+fmt.Println(seats.IsPresent(), name.IsNull())
+// true true
 ```
 
 ```go
 value, present := validation.Provided(false).Get()
 fmt.Println(value, present)
 // false true
-
-fmt.Println(validation.Null[string]().IsNull())
-// true
 ```
 
 ```go
 var nickname *string
-
-err := validation.Validate(
-	validation.Optional(nickname, nonBlank),
-)
-
-fmt.Println(err)
+fmt.Println(validation.Validate(validation.Optional(nickname, nonBlank)))
 // <nil>
 
-name := "Ada"
-
-err = validation.Validate(
-	validation.Optional(&name, nonBlank),
-)
-
-fmt.Println(err)
-// <nil>
+blank := " "
+fmt.Println(validation.Validate(validation.Optional(&blank, nonBlank)))
+// The nickname field must not be blank.
 ```
 
 <a id="device-enrollment"></a>
@@ -613,10 +573,9 @@ var pickup = input.Define(func(m *Pickup, r *input.Rules) {
 Between requires a value in the inclusive range [min, max]. Bounds must be finite and ordered.
 
 ```go
-sampleRate, batchSize := 0.25, 32
 err := validation.Validate(
-	validation.Number("sample_rate", sampleRate).GreaterThan(0).LessThan(1),
-	validation.Number("batch_size", batchSize).Between(1, 256),
+	validation.Number("sample_rate", 0.25).GreaterThan(0).LessThan(1),
+	validation.Number("batch_size", 32).Between(1, 256),
 )
 fmt.Println(err)
 // <nil>
@@ -635,16 +594,18 @@ fmt.Println(err)
 NotIn rejects the listed values and owns a copy of their slice.
 
 ```go
-channel, defaultChannel, confirmation := "canary", "stable", "canary"
+channel := "canary"
 channelErr := validation.Validate(
-	validation.String("channel", channel).NotEqual(defaultChannel).NotIn("disabled", "retired"),
-	validation.String("confirmation", confirmation).Equal(channel),
+	validation.String("channel", channel).NotEqual("stable").NotIn("disabled", "retired"),
+	validation.String("confirmation", "canary").Equal(channel),
 )
 fmt.Println(channelErr)
 // <nil>
 ```
 
 ## Deployment approval
+
+<a id="when"></a>
 
 <a id="bool"></a>
 
@@ -654,15 +615,17 @@ fmt.Println(channelErr)
 
 <a id="max"></a>
 
-### Bool · Accepted · RequiredIf · Max
+### When · Bool · Accepted · RequiredIf · Max
 
 RequiredIf applies an emptiness check only when condition is true.
 
 ```go
-emergency, approved, reason := true, true, "Restore service"
+emergency := true
 approvalErr := validation.Validate(
-	validation.Bool("approved", approved).Accepted(),
-	validation.String("reason", reason).RequiredIf(emergency).Max(200),
+	validation.When(emergency, func() validation.Field {
+		return validation.Bool("approved", true).Accepted()
+	}),
+	validation.String("reason", "Restore service").RequiredIf(emergency).Max(200),
 )
 fmt.Println(approvalErr)
 // <nil>
@@ -699,45 +662,26 @@ fmt.Println(err)
 Any accepts a value when a rule succeeds; operational errors abort evaluation.
 
 ```go
-startsA := validation.RuleFunc[string](
-	func(value string) error {
-		if strings.HasPrefix(value, "A") {
+// prefix accepts codes from one order namespace.
+func prefix(text string) validation.Rule[string] {
+	return validation.RuleFunc[string](func(code string) error {
+		if strings.HasPrefix(code, text) {
 			return nil
 		}
-		return validation.Invalid("starts_a", "Must start with A")
-	},
-)
-
-endsZ := validation.ContextRuleFunc[string](
-	func(_ context.Context, value string) error {
-		if strings.HasSuffix(value, "Z") {
-			return nil
-		}
-		return validation.Invalid("ends_z", "Must end with Z")
-	},
-)
-
-allowedCode := validation.All(
-	validation.Any[string](startsA, endsZ),
-	validation.Not[string](endsZ),
-)
+		return validation.Invalid("prefix", "Unexpected order prefix.")
+	})
+}
 ```
 
 ```go
-err := validation.Validate(
-	validation.String("code", "ABC").Using(allowedCode),
+orderCode := validation.All(
+	validation.Any(prefix("PO-"), prefix("INV-")),
+	validation.Not(prefix("PO-TEST-")),
 )
-
-fmt.Println(err)
+fmt.Println(orderCode.Validate("INV-42"))
 // <nil>
-
-err = validation.Validate(
-	validation.String("code", "XYZ").
-		Using(validation.Any[string](startsA, endsZ)),
-)
-
-fmt.Println(err)
-// <nil>
+fmt.Println(orderCode.Validate("PO-TEST-42"))
+// must not satisfy the excluded rule
 ```
 
 ## Evaluation policy
@@ -755,15 +699,12 @@ fmt.Println(err)
 New creates a validator with first-violation-per-field collection and default messages.
 
 ```go
-validator := validation.New().
-	CollectAll().
-	FormatMessages(func(issue validation.Issue) string {
-		return issue.Path + ": " + issue.Code
-	})
+validator := validation.New().CollectAll().FormatMessages(func(issue validation.Issue) string {
+	return issue.Path + ": " + issue.Code
+})
 
-err := validator.Validate(
-	validation.String("name", "a").Min(3).Contains("z"),
-)
+name := validation.String("name", "a").Min(3).Contains("z")
+err := validator.Validate(name)
 
 var failures *validation.Errors
 if errors.As(err, &failures) {
@@ -771,16 +712,10 @@ if errors.As(err, &failures) {
 	// [name: min name: contains]
 }
 
-first := validator.StopOnFirstError()
-
-err = first.ValidateContext(
-	context.Background(),
-	validation.String("name", "").Required(),
-	validation.Number("age", 0).Min(18),
-)
+err = validator.StopOnFirstError().Validate(name, validation.Number("age", 0).Min(18))
 
 fmt.Println(err)
-// name: required
+// name: min
 ```
 
 ## Exact decimals
@@ -795,13 +730,8 @@ Decimal starts a deferred chain for signed decimal text without exponent notatio
 Values require ASCII integer digits and may include a fractional part with digits after the point.
 
 ```go
-err := validation.Validate(
-	validation.Decimal("amount", request.Amount).
-		Required().Min("0.01").Max("999999.99").
-		MaxScale(2),
-	validation.Currency("currency", request.Currency).Required().USD().EUR(),
-)
-
+amount := json.Number("1234.50")
+err := validation.Validate(validation.Decimal("amount", amount).Min("0.01").MaxScale(2))
 fmt.Println(err)
 // <nil>
 ```
@@ -822,10 +752,7 @@ Currency starts a deferred currency allowlist, configured with selectors such as
 Select at least one currency before validation; string and defined-string inputs are supported.
 
 ```go
-err := validation.Validate(
-	validation.Currency("currency", request.Currency).Required().USD().EUR().GBP(),
-)
-
+err := validation.Validate(validation.Currency("currency", validation.EUR).USD().EUR().GBP())
 fmt.Println(err)
 // <nil>
 ```

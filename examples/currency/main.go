@@ -6,17 +6,10 @@ import (
 	"goforj.dev/validation"
 )
 
-// main validates the accepted currencies of a decoded request.
+// main checks the currencies accepted at checkout.
 func main() {
-	request := struct {
-		Currency validation.CurrencyCode
-	}{Currency: validation.EUR}
-
 	// snippet:currency
-	err := validation.Validate(
-		validation.Currency("currency", request.Currency).Required().USD().EUR().GBP(),
-	)
-
+	err := validation.Validate(validation.Currency("currency", validation.EUR).USD().EUR().GBP())
 	fmt.Println(err)
 	// <nil>
 	// endsnippet:currency

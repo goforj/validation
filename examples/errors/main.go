@@ -10,12 +10,8 @@ import (
 // main exposes safe structured errors for an application's form or API layer.
 func main() {
 	// snippet:errors
-	err := validation.Validate(
-		validation.String("email", "bad").
-			Label("email address").
-			IsEmail().
-			Message("Enter your work email address."),
-	)
+	email := validation.String("email", "bad").Label("email address")
+	err := validation.Validate(email.IsEmail().Message("Enter your work email address."))
 
 	var failures *validation.Errors
 	if errors.As(err, &failures) {

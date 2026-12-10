@@ -25,11 +25,12 @@ type section struct {
 var sections = []section{
 	{"Values", []string{"String", "Validate", "In"}, "quickstart", []string{"quickstart"}, ""},
 	{"Formats", []string{"IsEmail", "IsURL"}, "formats", []string{"formats"}, ""},
-	{"Conditions", []string{"When"}, "patch", []string{"patch"}, ""},
+	{"Conditions", []string{"Field"}, "patch", []string{"patch"}, "Optional"},
+	{"Availability checks", []string{"Check"}, "httppatch", []string{"availability"}, "StringField.Check"},
 	{"Collections", []string{"Group", "Slice", "Each"}, "nested", []string{"nested"}, ""},
 	{"Custom rules", []string{"Using", "Invalid"}, "custom", []string{"custom_type", "custom"}, ""},
-	{"Context", []string{"ValidateContext", "Check"}, "context", []string{"context"}, ""},
-	{"Domain values", []string{"Value", "RuleFunc", "ContextRuleFunc"}, "domain", []string{"domain"}, ""},
+	{"Context", []string{"ValidateContext", "ContextRuleFunc"}, "context", []string{"context"}, ""},
+	{"Domain values", []string{"Value", "RuleFunc"}, "domain", []string{"domain"}, ""},
 	{"Errors", []string{"Label", "Message", "First", "Messages", "Issues"}, "errors", []string{"errors"}, ""},
 	{"Catalog items", []string{"Match", "Min", "NotBlank"}, "constraints", []string{"constraints"}, "StringField.Match"},
 	{"Print jobs", []string{"StartsWith", "MultipleOf"}, "advanced", []string{"print_run"}, "StringField.StartsWith"},
@@ -44,7 +45,7 @@ var sections = []section{
 	{"Local dates", []string{"IsDate", "IsDateIn"}, "time", []string{"pickup"}, "StringField.IsDate"},
 	{"Numeric bounds", []string{"Number", "GreaterThan", "LessThan", "Between"}, "advanced", []string{"thresholds"}, "NumberField.Between"},
 	{"Excluded values", []string{"NotEqual", "NotIn", "Equal"}, "advanced", []string{"release_channel"}, "StringField.NotIn"},
-	{"Deployment approval", []string{"Bool", "Accepted", "RequiredIf", "Max"}, "advanced", []string{"approval"}, "StringField.RequiredIf"},
+	{"Deployment approval", []string{"When", "Bool", "Accepted", "RequiredIf", "Max"}, "advanced", []string{"approval"}, "StringField.RequiredIf"},
 	{"Renewal times", []string{"Time", "Before"}, "time", []string{"renewal"}, "TimeField.Before"},
 	{"Composition", []string{"Any", "All", "Not"}, "policies", []string{"composition_rules", "composition"}, ""},
 	{"Evaluation policy", []string{"New", "CollectAll", "StopOnFirstError", "FormatMessages"}, "policies", []string{"policies"}, ""},
@@ -85,7 +86,7 @@ func render(root string, entries []section) (manual, error) {
 		return manual{}, err
 	}
 	var index, examples strings.Builder
-	sources := []string{"[createpost](examples/createpost/main.go)", "[httppatch](examples/httppatch/main.go)"}
+	sources := []string{"[createpost](examples/createpost/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
 	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |\n")
 	lastGroup := ""

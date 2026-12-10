@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"goforj.dev/validation"
@@ -39,26 +38,23 @@ var pickup = input.Define(func(m *Pickup, r *input.Rules) {
 
 // endsnippet:pickup
 
-// main decodes the request and prints the outcome.
+// main compares a booking's endpoints and validates the pickup and renewal dates.
 func main() {
-	for _, body := range []string{
-		`{"starts_at":"2026-11-10T10:00:00Z","ends_at":"2026-11-10T12:00:00Z"}`,
-		`{"starts_at":"2026-11-10T10:00:00Z","ends_at":"2026-11-10T09:00:00Z"}`,
-	} {
-		request, err := booking.Decode(context.Background(), strings.NewReader(body))
-		if err != nil {
-			fmt.Println(err)
-			// The ends_at field must be after the specified time.
-			continue
-		}
-		fmt.Println(request.EndsAt.Sub(request.StartsAt))
-		// 2h0m0s
-	}
-	samplePickup := Pickup{
+	ctx := context.Background()
+	start := time.Date(2026, time.November, 10, 10, 0, 0, 0, time.UTC)
+	stay := Booking{StartsAt: start, EndsAt: start.Add(2 * time.Hour)}
+	fmt.Println(booking.Validate(ctx, &stay))
+	// <nil>
+
+	stay.EndsAt = start
+	fmt.Println(booking.Validate(ctx, &stay))
+	// The ends_at field must be after the specified time.
+
+	schedule := Pickup{
 		Date:           "2026-11-10",
 		DispatchCutoff: "2026-11-09 18:00",
 	}
-	fmt.Println(pickup.Validate(context.Background(), &samplePickup))
+	fmt.Println(pickup.Validate(ctx, &schedule))
 	// <nil>
 
 	// snippet:renewal
@@ -71,7 +67,7 @@ func main() {
 }
 
 // Output:
-// 2h0m0s
+// <nil>
 // The ends_at field must be after the specified time.
 // <nil>
 // <nil>
