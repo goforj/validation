@@ -32,11 +32,11 @@ Keep field names, values, and constraints together. Validate decoded requests, c
 
 | Feature | What it provides |
 | :--- | :--- |
-| <img src="docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Typed&nbsp;chains | Typed builders for text, numbers, exact decimals, time, and collections. |
-| <img src="docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Reusable&nbsp;rules | Compose rules and plug in custom validators without global registration. |
-| <img src="docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Format&nbsp;checks | Common formats and character checks directly in the fluent chain. |
-| <img src="docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Field&nbsp;errors | Ordered paths, stable codes, custom messages, and localization hooks. |
-| <img src="docs/assets/check.svg" width="22" height="22" alt="" align="absmiddle">&nbsp;Optional&nbsp;inputs | Distinguish omitted fields, explicit null, and supplied zero values. |
+| <img src="docs/assets/check.svg" width="16" height="16" alt="" align="absmiddle">&nbsp;Typed&nbsp;chains | Typed builders for text, numbers, exact decimals, time, and collections. |
+| <img src="docs/assets/check.svg" width="16" height="16" alt="" align="absmiddle">&nbsp;Reusable&nbsp;rules | Compose rules and plug in custom validators without global registration. |
+| <img src="docs/assets/check.svg" width="16" height="16" alt="" align="absmiddle">&nbsp;Format&nbsp;checks | Common formats and character checks directly in the fluent chain. |
+| <img src="docs/assets/check.svg" width="16" height="16" alt="" align="absmiddle">&nbsp;Field&nbsp;errors | Ordered paths, stable codes, custom messages, and localization hooks. |
+| <img src="docs/assets/check.svg" width="16" height="16" alt="" align="absmiddle">&nbsp;Optional&nbsp;inputs | Distinguish omitted fields, explicit null, and supplied zero values. |
 
 ## Quick start
 
