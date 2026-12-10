@@ -5,7 +5,7 @@
 | Group | Functions |
 | ---: | :--- |
 | **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |
-| **Values** | [String](#string) · [Validate](#validate) |
+| **Values** | [String](#string) · [Validate](#validate) · [In](#in) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) |
 | **Conditions** | [When](#when) |
 | **Collections** | [Group](#group) · [Slice](#slice) · [Each](#each) |
@@ -13,12 +13,21 @@
 | **Context** | [ValidateContext](#validatecontext) · [Check](#check) |
 | **Domain values** | [Value](#value) · [RuleFunc](#rulefunc) · [ContextRuleFunc](#contextrulefunc) |
 | **Errors** | [Label](#label) · [Message](#message) · [First](#first) · [Messages](#messages) · [Issues](#issues) |
-| **Catalog items** | [Match](#match) · [Min](#min) |
+| **Catalog items** | [Match](#match) · [Min](#min) · [NotBlank](#notblank) |
 | **Print jobs** | [StartsWith](#startswith) · [MultipleOf](#multipleof) |
 | **Collection constraints** | [Map](#map) · [Unique](#unique) · [UniqueBy](#uniqueby) · [HasKey](#haskey) · [OnlyKeys](#onlykeys) |
-| **Dates and times** | [After](#after) |
+| **Check a booking window** | [After](#after) · [Required](#required) |
 | **Optional inputs** | [Presence](#presence) · [StringInput](#stringinput) · [Nullable](#nullable) · [Optional](#optional) · [Provided](#provided) · [Null](#null) · [IsPresent](#ispresent) · [IsNull](#isnull) · [Get](#get) |
-| **Device enrollment** | [IsULID](#isulid) · [IsHostname](#ishostname) · [IsMAC](#ismac) |
+| **Enroll a device** | [IsULID](#isulid) · [IsHostname](#ishostname) · [IsMAC](#ismac) |
+| **Webhook events** | [IsUUIDv7](#isuuidv7) · [IsUUIDv4](#isuuidv4) · [IsUUID](#isuuid) · [IsJSON](#isjson) · [IsBase64](#isbase64) |
+| **Network addresses** | [IsCIDR](#iscidr) · [IsIP](#isip) · [IsIPv4](#isipv4) · [IsIPv6](#isipv6) |
+| **Device activation** | [IsE164](#ise164) · [IsBase64URL](#isbase64url) · [IsDigits](#isdigits) · [Len](#len) |
+| **Product labels** | [IsAlphanumeric](#isalphanumeric) · [IsUppercase](#isuppercase) · [IsAlpha](#isalpha) · [IsLowercase](#islowercase) · [IsUTF8](#isutf8) · [NotContains](#notcontains) · [IsASCII](#isascii) · [EndsWith](#endswith) · [Contains](#contains) |
+| **Local dates** | [IsDate](#isdate) · [IsDateIn](#isdatein) |
+| **Numeric bounds** | [Number](#number) · [GreaterThan](#greaterthan) · [LessThan](#lessthan) · [Between](#between) |
+| **Excluded values** | [NotEqual](#notequal) · [NotIn](#notin) · [Equal](#equal) |
+| **Deployment approval** | [Bool](#bool) · [Accepted](#accepted) · [RequiredIf](#requiredif) · [Max](#max) |
+| **Renewal times** | [Time](#time) · [Before](#before) |
 | **Composition** | [Any](#any) · [All](#all) · [Not](#not) |
 | **Evaluation policy** | [New](#new) · [CollectAll](#collectall) · [StopOnFirstError](#stoponfirsterror) · [FormatMessages](#formatmessages) |
 | **Exact decimals** | [Decimal](#decimal) · [MaxScale](#maxscale) |
@@ -26,7 +35,7 @@
 
 ## Runnable programs
 
-[createpost](../examples/createpost/main.go) · [quickstart](../examples/quickstart/main.go) · [formats](../examples/formats/main.go) · [patch](../examples/patch/main.go) · [nested](../examples/nested/main.go) · [custom](../examples/custom/main.go) · [context](../examples/context/main.go) · [domain](../examples/domain/main.go) · [errors](../examples/errors/main.go) · [constraints](../examples/constraints/main.go) · [advanced](../examples/advanced/main.go) · [time](../examples/time/main.go) · [presence](../examples/presence/main.go) · [moreformats](../examples/moreformats/main.go) · [policies](../examples/policies/main.go) · [decimal](../examples/decimal/main.go) · [currency](../examples/currency/main.go)
+[createpost](../examples/createpost/main.go) · [httppatch](../examples/httppatch/main.go) · [quickstart](../examples/quickstart/main.go) · [formats](../examples/formats/main.go) · [patch](../examples/patch/main.go) · [nested](../examples/nested/main.go) · [custom](../examples/custom/main.go) · [context](../examples/context/main.go) · [domain](../examples/domain/main.go) · [errors](../examples/errors/main.go) · [constraints](../examples/constraints/main.go) · [advanced](../examples/advanced/main.go) · [time](../examples/time/main.go) · [presence](../examples/presence/main.go) · [moreformats](../examples/moreformats/main.go) · [policies](../examples/policies/main.go) · [decimal](../examples/decimal/main.go) · [currency](../examples/currency/main.go)
 
 ## Values
 
@@ -34,7 +43,9 @@
 
 <a id="validate"></a>
 
-### String · Validate
+<a id="in"></a>
+
+### String · Validate · In
 
 String starts a deferred chain for a borrowed application value.
 
@@ -258,13 +269,15 @@ if errors.As(err, &failures) {
 
 <a id="min"></a>
 
-### Match · Min
+<a id="notblank"></a>
+
+### Match · Min · NotBlank
 
 Match requires a match against an already compiled, caller-owned expression.
 
 ```go
 var catalogItem = input.Define(func(i *Item, r *input.Rules) {
-	r.Field(&i.SKU).Match(skuPattern)
+	r.Field(&i.SKU).NotBlank().Match(skuPattern)
 	r.Field(&i.ReorderAt).Min(1)
 })
 ```
@@ -332,11 +345,15 @@ fmt.Println(err)
 // <nil>
 ```
 
-## Dates and times
+<a id="dates-and-times"></a>
+
+## Check a booking window
 
 <a id="after"></a>
 
-### After
+<a id="required"></a>
+
+### After · Required
 
 After requires an instant strictly later than other.
 
@@ -437,7 +454,9 @@ fmt.Println(err)
 // <nil>
 ```
 
-## Device enrollment
+<a id="device-enrollment"></a>
+
+## Enroll a device
 
 <a id="isulid"></a>
 
@@ -455,6 +474,216 @@ var enroll = input.Define(func(d *Device, r *input.Rules) {
 	r.Field(&d.Host).IsHostname()
 	r.Field(&d.MAC).IsMAC()
 })
+```
+
+## Webhook events
+
+<a id="isuuidv7"></a>
+
+<a id="isuuidv4"></a>
+
+<a id="isuuid"></a>
+
+<a id="isjson"></a>
+
+<a id="isbase64"></a>
+
+### IsUUIDv7 · IsUUIDv4 · IsUUID · IsJSON · IsBase64
+
+IsUUIDv7 requires a canonical version 7 UUID.
+
+```go
+var event = input.Define(func(m *Event, r *input.Rules) {
+	r.Field(&m.ID).IsUUIDv7()
+	r.Field(&m.DeliveryID).IsUUIDv4()
+	r.Field(&m.SourceID).IsUUID()
+	r.Field(&m.Payload).IsJSON()
+	r.Field(&m.Signature).IsBase64()
+})
+```
+
+## Network addresses
+
+<a id="iscidr"></a>
+
+<a id="isip"></a>
+
+<a id="isipv4"></a>
+
+<a id="isipv6"></a>
+
+### IsCIDR · IsIP · IsIPv4 · IsIPv6
+
+IsCIDR requires an IP prefix without normalizing host bits.
+
+```go
+var network = input.Define(func(m *Network, r *input.Rules) {
+	r.Field(&m.Subnet).IsCIDR()
+	r.Field(&m.Gateway).IsIP()
+	r.Field(&m.IPv4).IsIPv4()
+	r.Field(&m.IPv6).IsIPv6()
+})
+```
+
+## Device activation
+
+<a id="ise164"></a>
+
+<a id="isbase64url"></a>
+
+<a id="isdigits"></a>
+
+<a id="len"></a>
+
+### IsE164 · IsBase64URL · IsDigits · Len
+
+IsE164 requires international phone-number syntax, without assignment checks.
+
+```go
+var activation = input.Define(func(m *Activation, r *input.Rules) {
+	r.Field(&m.Phone).IsE164()
+	r.Field(&m.Token).IsBase64URL()
+	r.Field(&m.PIN).IsDigits().Len(6)
+})
+```
+
+## Product labels
+
+<a id="isalphanumeric"></a>
+
+<a id="isuppercase"></a>
+
+<a id="isalpha"></a>
+
+<a id="islowercase"></a>
+
+<a id="isutf8"></a>
+
+<a id="notcontains"></a>
+
+<a id="isascii"></a>
+
+<a id="endswith"></a>
+
+<a id="contains"></a>
+
+### IsAlphanumeric · IsUppercase · IsAlpha · IsLowercase · IsUTF8 · NotContains · IsASCII · EndsWith · Contains
+
+IsAlphanumeric requires nonempty ASCII letters and digits.
+
+```go
+var productLabel = input.Define(func(m *ProductLabel, r *input.Rules) {
+	r.Field(&m.SKU).IsAlphanumeric().IsUppercase()
+	r.Field(&m.Language).IsAlpha().IsLowercase()
+	r.Field(&m.Title).IsUTF8().NotContains("\n")
+	r.Field(&m.Template).IsASCII().StartsWith("labels/").EndsWith(".txt")
+	r.Field(&m.Barcode).Contains("-")
+})
+```
+
+## Local dates
+
+<a id="isdate"></a>
+
+<a id="isdatein"></a>
+
+### IsDate · IsDateIn
+
+IsDate requires a value parseable with a Go time layout, using UTC for unzoned input.
+
+```go
+var pickup = input.Define(func(m *Pickup, r *input.Rules) {
+	r.Field(&m.Date).IsDate(time.DateOnly)
+	r.Field(&m.DispatchCutoff).IsDateIn("2006-01-02 15:04", time.UTC)
+})
+```
+
+## Numeric bounds
+
+<a id="number"></a>
+
+<a id="greaterthan"></a>
+
+<a id="lessthan"></a>
+
+<a id="between"></a>
+
+### Number · GreaterThan · LessThan · Between
+
+Between requires a value in the inclusive range [min, max]. Bounds must be finite and ordered.
+
+```go
+sampleRate, batchSize := 0.25, 32
+err := validation.Validate(
+	validation.Number("sample_rate", sampleRate).GreaterThan(0).LessThan(1),
+	validation.Number("batch_size", batchSize).Between(1, 256),
+)
+fmt.Println(err)
+// <nil>
+```
+
+## Excluded values
+
+<a id="notequal"></a>
+
+<a id="notin"></a>
+
+<a id="equal"></a>
+
+### NotEqual · NotIn · Equal
+
+NotIn rejects the listed values and owns a copy of their slice.
+
+```go
+channel, defaultChannel, confirmation := "canary", "stable", "canary"
+channelErr := validation.Validate(
+	validation.String("channel", channel).NotEqual(defaultChannel).NotIn("disabled", "retired"),
+	validation.String("confirmation", confirmation).Equal(channel),
+)
+fmt.Println(channelErr)
+// <nil>
+```
+
+## Deployment approval
+
+<a id="bool"></a>
+
+<a id="accepted"></a>
+
+<a id="requiredif"></a>
+
+<a id="max"></a>
+
+### Bool · Accepted · RequiredIf · Max
+
+RequiredIf applies an emptiness check only when condition is true.
+
+```go
+emergency, approved, reason := true, true, "Restore service"
+approvalErr := validation.Validate(
+	validation.Bool("approved", approved).Accepted(),
+	validation.String("reason", reason).RequiredIf(emergency).Max(200),
+)
+fmt.Println(approvalErr)
+// <nil>
+```
+
+## Renewal times
+
+<a id="time"></a>
+
+<a id="before"></a>
+
+### Time · Before
+
+Before requires an instant strictly earlier than other.
+
+```go
+expiresAt := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+renewAt := expiresAt.AddDate(0, 0, -7)
+err := validation.Validate(validation.Time("renew_at", renewAt).Before(expiresAt))
+fmt.Println(err)
+// <nil>
 ```
 
 ## Composition

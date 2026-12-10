@@ -31,9 +31,46 @@ func main() {
 	fmt.Println(printRun.Validate(context.Background(), &job))
 	// <nil>
 	collectionConstraints()
+	settings()
 	// Output:
 	// <nil>
 	// <nil>
+	// <nil>
+	// <nil>
+	// <nil>
+}
+
+// settings checks scalar values supplied by deployment configuration.
+func settings() {
+	// snippet:thresholds
+	sampleRate, batchSize := 0.25, 32
+	err := validation.Validate(
+		validation.Number("sample_rate", sampleRate).GreaterThan(0).LessThan(1),
+		validation.Number("batch_size", batchSize).Between(1, 256),
+	)
+	fmt.Println(err)
+	// <nil>
+	// endsnippet:thresholds
+
+	// snippet:release_channel
+	channel, defaultChannel, confirmation := "canary", "stable", "canary"
+	channelErr := validation.Validate(
+		validation.String("channel", channel).NotEqual(defaultChannel).NotIn("disabled", "retired"),
+		validation.String("confirmation", confirmation).Equal(channel),
+	)
+	fmt.Println(channelErr)
+	// <nil>
+	// endsnippet:release_channel
+
+	// snippet:approval
+	emergency, approved, reason := true, true, "Restore service"
+	approvalErr := validation.Validate(
+		validation.Bool("approved", approved).Accepted(),
+		validation.String("reason", reason).RequiredIf(emergency).Max(200),
+	)
+	fmt.Println(approvalErr)
+	// <nil>
+	// endsnippet:approval
 }
 
 // collectionConstraints validates distinct identifiers and permitted map keys.
