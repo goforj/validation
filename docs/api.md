@@ -4,7 +4,7 @@
 
 | Group | Functions |
 | ---: | :--- |
-| **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |
+| **Model input** | [Validator.Patch](../README.md#patch-a-model) · [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |
 | **Values** | [String](#string) · [Validate](#validate) · [In](#in) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) |
 | **Conditions** | [Field](#field) |
