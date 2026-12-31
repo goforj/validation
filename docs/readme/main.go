@@ -88,7 +88,7 @@ func render(root string, entries []section) (manual, error) {
 	var index, examples strings.Builder
 	sources := []string{"[createpost](examples/createpost/main.go)"}
 	index.WriteString("| Group | Functions |\n| ---: | :--- |\n")
-	index.WriteString("| **Model input** | [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |\n")
+	index.WriteString("| **Model input** | [Validator.Patch](../README.md#patch-a-model) · [input.Define · Rules.Field · Validator.Decode](../README.md#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](../README.md#validating-a-registration) |\n")
 	lastGroup := ""
 	seen := make(map[string]bool)
 	programs := make(map[string]bool)
@@ -173,7 +173,7 @@ func render(root string, entries []section) (manual, error) {
 		{"{{SOURCES}}", sourceLinks},
 	}
 	for _, snippet := range []struct{ program, id string }{
-		{"createpost", "post_fields"}, {"createpost", "post_decode"},
+		{"createpost", "post_fields"}, {"createpost", "post_decode"}, {"createpost", "post_patch"},
 		{"quickstart", "registration"}, {"quickstart", "validate_registration"},
 		{"quickstart", "quickstart_errors"}, {"httppatch", "http_patch"},
 	} {

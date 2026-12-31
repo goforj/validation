@@ -75,7 +75,18 @@ Inspect the failure message for a field or use the stable codes in an API respon
 ```go
 {{QUICKSTART_ERRORS}}```
 
+<a id="patch-a-model"></a>
+
 ## Validate a PATCH request
+
+Use `Patch(current)` to validate changes against a record you have already loaded. With `payload` set to `{"title":"Field notes","id":99}`, this update keeps the existing body and ignores the server-owned ID. Use a separate definition if the writable fields differ between creation and updates.
+
+```go
+{{POST_PATCH}}```
+
+Explicit `false` and `0` replace stored values. The decoder rejects `null` and validates the resulting record before returning a shallow copy. With GoForj Web, pass `createPost.Patch(current)` to `web.BindValid`.
+
+### Allow an explicit null
 
 A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
 

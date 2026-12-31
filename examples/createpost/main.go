@@ -39,6 +39,23 @@ func printPost(ctx context.Context, body io.Reader) error {
 	return nil
 }
 
+// updatePost checks the supplied title together with the stored body.
+func updatePost(ctx context.Context, payload string) error {
+	// snippet:post_patch
+	current := Post{ID: 42, Title: "Draft", Body: "First frost"}
+	body := strings.NewReader(payload)
+	updated, err := createPost.Patch(current).Decode(ctx, body)
+	if err != nil {
+		return err
+	}
+	fmt.Println(updated.ID, updated.Title, updated.Body)
+	// 42 Field notes First frost
+	fmt.Println(current.Title)
+	// Draft
+	// endsnippet:post_patch
+	return nil
+}
+
 // main runs the same definition against a valid post and one with a blank body.
 func main() {
 	for _, body := range []string{
@@ -49,8 +66,16 @@ func main() {
 			fmt.Println(err)
 		}
 	}
+	for _, payload := range []string{`{"title":"Field notes","id":99}`, `{"title":" "}`} {
+		if err := updatePost(context.Background(), payload); err != nil {
+			fmt.Println(err)
+		}
+	}
 }
 
 // Output:
 // Field notes (ID 0)
 // The body field must not be blank.
+// 42 Field notes First frost
+// Draft
+// The title field must not be blank.

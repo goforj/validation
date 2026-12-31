@@ -120,7 +120,28 @@ if errors.As(err, &failures) {
 }
 ```
 
+<a id="patch-a-model"></a>
+
 ## Validate a PATCH request
+
+Use `Patch(current)` to validate changes against a record you have already loaded. With `payload` set to `{"title":"Field notes","id":99}`, this update keeps the existing body and ignores the server-owned ID. Use a separate definition if the writable fields differ between creation and updates.
+
+```go
+current := Post{ID: 42, Title: "Draft", Body: "First frost"}
+body := strings.NewReader(payload)
+updated, err := createPost.Patch(current).Decode(ctx, body)
+if err != nil {
+	return err
+}
+fmt.Println(updated.ID, updated.Title, updated.Body)
+// 42 Field notes First frost
+fmt.Println(current.Title)
+// Draft
+```
+
+Explicit `false` and `0` replace stored values. The decoder rejects `null` and validates the resulting record before returning a shallow copy. With GoForj Web, pass `createPost.Patch(current)` to `web.BindValid`.
+
+### Allow an explicit null
 
 A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
 
@@ -149,7 +170,7 @@ Jump to an example by rule or browse the [standalone API reference](docs/api.md)
 
 | Group | Functions |
 | ---: | :--- |
-| **Model input** | [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |
+| **Model input** | [Validator.Patch](#patch-a-model) · [input.Define · Rules.Field · Validator.Decode](#bind-json-to-selected-model-fields) · [Validator.Validate · SameAs · RequiredWhen](#validating-a-registration) |
 | **Values** | [String](#string) · [Validate](#validate) · [In](#in) |
 | **Formats** | [IsEmail](#isemail) · [IsURL](#isurl) |
 | **Conditions** | [Field](#field) |
