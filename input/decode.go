@@ -77,6 +77,9 @@ func (v *Validator[T]) decode(ctx context.Context, body io.Reader, model *T) (*T
 			return nil, fmt.Errorf("%w: %s cannot be null", ErrInvalidPayload, field.name)
 		}
 		dest := target.Field(field.index)
+		// A custom setter may write through a pointer shared with the stored record.
+		// Start supplied fields from zero, just as for a new record.
+		dest.SetZero()
 		value, err := decodeScalar(raw, dest)
 		if err != nil {
 			return nil, fmt.Errorf("%w: invalid %s", ErrInvalidPayload, field.name)

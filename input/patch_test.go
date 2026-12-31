@@ -60,3 +60,36 @@ func TestPatchUnreadable(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// indirectText stores a nullable scalar through a shared pointer.
+type indirectText struct{ text *string }
+
+// SetValid updates an allocated cell in place.
+func (p *indirectText) SetValid(s string) {
+	if p.text == nil {
+		p.text = new(string)
+	}
+	*p.text = s
+}
+
+// TestPatchSetterIsolation protects the original record even if a later field fails.
+func TestPatchSetterIsolation(t *testing.T) {
+	type row struct {
+		Value indirectText
+		Title string
+	}
+	rules := input.Define(func(p *row, r *input.Rules) {
+		r.Field(&p.Value)
+		r.Field(&p.Title).NotBlank()
+	})
+	text := "old"
+	original := row{Value: indirectText{text: &text}, Title: "draft"}
+	patch := rules.Patch(original)
+	if _, err := patch.Decode(context.Background(), strings.NewReader(`{"Value":"new","Title":" "}`)); err == nil || text != "old" {
+		t.Fatal(text, err)
+	}
+	updated, err := patch.Decode(context.Background(), strings.NewReader(`{"Value":"new"}`))
+	if err != nil || *updated.Value.text != "new" || text != "old" {
+		t.Fatal(text, updated, err)
+	}
+}
