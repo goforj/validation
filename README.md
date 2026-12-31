@@ -22,6 +22,7 @@
 <!-- goforj:navigation:start -->
 <p align="center">
   <a href="#quick-start">Quick Start</a> ·
+  <a href="#patch-a-model">PATCH</a> ·
   <a href="#how-it-works">How It Works</a> ·
   <a href="#runnable-examples">Examples</a> ·
   <a href="#api-index">API</a>
@@ -32,7 +33,7 @@
 
 ## Quick start
 
-Let authors set a post's title and body while the database assigns its ID. Install the library with Go 1.24 or newer.
+Let authors write a post and choose whether to allow comments. The database assigns its ID. Install the library with Go 1.24 or newer.
 
 ```sh
 go get goforj.dev/validation
@@ -41,23 +42,26 @@ go get goforj.dev/validation
 Import `goforj.dev/validation/input`. Select the direct, exported scalar fields an author can write. `input.Define` reads their JSON names from the struct tags.
 
 ```go
-// Post keeps the database-assigned ID alongside the author's title and body.
+// Post keeps the database ID alongside the fields an author can edit.
 type Post struct {
-	ID    int    `json:"id"`
-	Title string `json:"title"`
-	Body  string `json:"body"`
+	ID       int    `json:"id"`
+	Title    string `json:"title"`
+	Body     string `json:"body"`
+	Comments bool   `json:"comments"`
 }
 
-var createPost = input.Define(func(p *Post, r *input.Rules) {
+// postRules selects the fields shared by create and update requests.
+var postRules = input.Define(func(p *Post, r *input.Rules) {
 	r.Field(&p.Title).NotBlank().MaxLen(200)
 	r.Field(&p.Body).NotBlank()
+	r.Field(&p.Comments).Optional()
 })
 ```
 
 Pass a request body to `Decode`. For `{"id":99,"title":"Field notes","body":"The first frost arrived."}`, the result is a fresh `*Post` you can pass to your repository.
 
 ```go
-post, err := createPost.Decode(ctx, body)
+post, err := postRules.Decode(ctx, body)
 if err != nil {
 	return err
 }
@@ -66,11 +70,63 @@ fmt.Printf("%s (ID %d)\n", post.Title, post.ID)
 // Field notes (ID 0)
 ```
 
-The submitted `id` is ignored because the definition selects only `Title` and `Body`. A blank body returns a `*validation.Errors` with the code `not_blank` under the JSON field name `body`. [Run the complete example](examples/createpost/main.go).
+The decoder ignores `id` because the definition leaves it out. A blank body returns a `*validation.Errors` with the code `not_blank` under the JSON field name `body`. [Run the complete example](examples/createpost/main.go).
 
 Selected fields are required by default. Use `.Optional()` to allow omission and a pointer field when you need to distinguish omission from a submitted zero value. Explicit JSON `null` returns a decoding error.
 
-In a GoForj Web handler, `post, err := web.BindValid(ctx, createPost)` uses the same definition. [Save a post with GoForj Web](https://goforj.dev/data/save-posts#save-the-title-and-body).
+In a GoForj Web handler, `post, err := web.BindValid(ctx, postRules)` uses the same definition. [Save a post with GoForj Web](https://goforj.dev/data/save-posts#save-the-title-and-body).
+
+<a id="patch-a-model"></a>
+
+## Validate a PATCH request
+
+An author turns off comments on post 42. The request also tries to change the ID. Use the same rules as the quick start to apply only the fields the author can edit.
+
+```json
+{"comments":false,"id":99}
+```
+
+With that JSON in `payload`, [the example](examples/createpost/main.go) applies the changes to a shallow copy of the post and validates the result. Explicit values such as `false` and `0` replace stored values.
+
+```go
+current := Post{
+	ID:       42,
+	Title:    "Field notes",
+	Body:     "First frost",
+	Comments: true,
+}
+body := strings.NewReader(payload)
+updated, err := postRules.Patch(current).Decode(ctx, body)
+if err != nil {
+	return err
+}
+fmt.Println(updated.ID, updated.Title, updated.Comments)
+// 42 Field notes false
+fmt.Println(current.Comments)
+// true
+```
+
+| Request | Result |
+| --- | --- |
+| `{}` | Keep the existing values and validate the whole post. |
+| `{"comments":false}` | Turn comments off. Omitted fields keep their values. |
+| `{"title":" "}` | Reject the blank title with `not_blank`. |
+| `{"comments":null}` | Reject the payload. A boolean must be `true` or `false`. |
+
+In a GoForj Web handler, use `updated, err := web.BindValid(ctx, postRules.Patch(current))`. Load the record and check the caller's access first. Use a separate definition if the writable fields differ between creation and updates.
+
+### Allow an explicit null
+
+A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
+
+```go
+// profilePatch lets clients omit the email or explicitly clear it with null.
+type profilePatch struct {
+	Email validation.Input[string] `json:"email"`
+}
+```
+
+The [availability check](#check) runs only for a supplied, well-formed address. The [complete HTTP handler](examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
 
 <a id="validating-a-registration"></a>
 
@@ -119,40 +175,6 @@ if errors.As(err, &failures) {
 	// terms accepted
 }
 ```
-
-<a id="patch-a-model"></a>
-
-## Validate a PATCH request
-
-Use `Patch(current)` to validate changes against a record you have already loaded. With `payload` set to `{"title":"Field notes","id":99}`, this update keeps the existing body and ignores the server-owned ID. Use a separate definition if the writable fields differ between creation and updates.
-
-```go
-current := Post{ID: 42, Title: "Draft", Body: "First frost"}
-body := strings.NewReader(payload)
-updated, err := createPost.Patch(current).Decode(ctx, body)
-if err != nil {
-	return err
-}
-fmt.Println(updated.ID, updated.Title, updated.Body)
-// 42 Field notes First frost
-fmt.Println(current.Title)
-// Draft
-```
-
-Explicit `false` and `0` replace stored values. The decoder rejects `null` and validates the resulting record before returning a shallow copy. With GoForj Web, pass `createPost.Patch(current)` to `web.BindValid`.
-
-### Allow an explicit null
-
-A profile update can omit an email address or explicitly clear it with JSON `null`. Use `validation.Input[string]` to preserve that distinction.
-
-```go
-// profilePatch lets clients omit the email or explicitly clear it with null.
-type profilePatch struct {
-	Email validation.Input[string] `json:"email"`
-}
-```
-
-The [availability check](#check) runs only for a supplied, well-formed address. The [complete HTTP handler](examples/httppatch/main.go) returns 400 for malformed JSON, 422 for validation failures, and 500 if the availability service fails.
 
 ## How it works
 
